@@ -107,7 +107,7 @@ M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that t
 - English uses `en-IN`; Hindi uses `hi-IN`; explicit Hinglish uses `en-IN` for Romanized text. Auto selects Hindi when Devanagari characters are present and otherwise selects `en-IN`. Roman Hinglish cannot be reliably distinguished from English without a language model; users must select Hinglish manually.
 - Stop flushes the current utterance. The TTS engine is stopped and shut down with the test activity lifecycle.
 - Core unit tests cover script/selection-to-locale routing. GitHub Actions can verify core tests and Android compilation, but cannot verify that the Redmi has the required offline voices or that audio is audible.
-- Owner device acceptance on the Redmi Note 14 5G: verify engine initialization, offline English/Hindi voice availability, intelligible playback, Stop behavior, missing-voice messaging, and that no network-required voice is selected. Record actual results before declaring M2 complete.
+- Owner tested English and Hindi playback and Stop successfully on the Redmi Note 14 5G. Romanized Hinglish pronunciation remains imperfect. The missing-offline-voice message and the no-network-required-voice path still need handset acceptance before M2 can be declared complete.
 - Excluded: automatic LLM reply speech, streaming TTS, barge-in, microphone/STT, wake word, background service, voice cloning, and cloud/network TTS.
 
 ### M3 — Round 1: manual offline speech-recognition test
