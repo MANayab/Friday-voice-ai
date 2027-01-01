@@ -16,7 +16,7 @@ class ModelPromptFormatterTest {
     @Test
     fun miniCpmAddsExplicitBosAndUsesPlainChatMlAssistantPrefix() {
         val expected = "<s><|im_start|>user\nHello<|im_end|>\n" +
-            "<|im_start|>assistant\n"
+            "<|im_start|>assistant\n<think>\n\n</think>\n\n"
         assertEquals(expected, ModelPromptFormatter.format(FridayModelProfile.MINICPM5_1B, "Hello"))
         assertTrue(FridayModelProfile.MINICPM5_1B.stopTokens.contains("<|im_end|>"))
     }
