@@ -6,18 +6,27 @@ import org.junit.Test
 
 class ModelPromptFormatterTest {
     @Test
-    fun bothTemplatesUseTheEmbeddedNoThinkingAssistantPrefix() {
+    fun qwenProfilesUseTheirNonThinkingAssistantPrefix() {
         val expected = "<|im_start|>user\nHello<|im_end|>\n" +
             "<|im_start|>assistant\n<think>\n\n</think>\n\n"
         assertEquals(expected, ModelPromptFormatter.format(FridayModelProfile.QWEN35_08B, "Hello"))
+        assertEquals(expected, ModelPromptFormatter.format(FridayModelProfile.QWEN35_2B, "Hello"))
+    }
+
+    @Test
+    fun miniCpmAddsExplicitBosAndUsesPlainChatMlAssistantPrefix() {
+        val expected = "<s><|im_start|>user\nHello<|im_end|>\n" +
+            "<|im_start|>assistant\n"
         assertEquals(expected, ModelPromptFormatter.format(FridayModelProfile.MINICPM5_1B, "Hello"))
+        assertTrue(FridayModelProfile.MINICPM5_1B.stopTokens.contains("<|im_end|>"))
     }
 
     @Test
     fun hindiAndEmojiPromptTextIsPreserved() {
         val text = "नमस्ते 👋🙂"
-        assertTrue(ModelPromptFormatter.format(FridayModelProfile.QWEN35_08B, text).contains(text))
-        assertTrue(ModelPromptFormatter.format(FridayModelProfile.MINICPM5_1B, text).contains(text))
+        FridayModelProfile.entries.forEach { profile ->
+            assertTrue(ModelPromptFormatter.format(profile, text).contains(text))
+        }
     }
 
     @Test(expected = IllegalArgumentException::class)
