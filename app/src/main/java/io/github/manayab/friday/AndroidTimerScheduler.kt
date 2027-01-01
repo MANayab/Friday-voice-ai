@@ -1,26 +1,37 @@
 package io.github.manayab.friday
 
-import android.os.CountDownTimer
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.AlarmClock
 import io.github.manayab.friday.core.tools.TimerScheduler
 
-/** In-process timer for the test screen; it is cancelled when the activity is destroyed. */
-class AndroidTimerScheduler : TimerScheduler {
-    private var activeTimer: CountDownTimer? = null
+/** Sends timer requests to a system Clock app; Friday does not run its own countdown. */
+class AndroidTimerScheduler(
+    private val context: Context
+) : TimerScheduler {
+    override fun start(durationSeconds: Long): Boolean {
+        if (durationSeconds !in 1L..MAX_TIMER_SECONDS) return false
 
-    override fun start(durationSeconds: Long, onFinished: () -> Unit) {
-        activeTimer?.cancel()
-        activeTimer = object : CountDownTimer(durationSeconds * 1_000L, 1_000L) {
-            override fun onTick(millisUntilFinished: Long) = Unit
+        val intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
+            putExtra(AlarmClock.EXTRA_LENGTH, durationSeconds.toInt())
+            putExtra(AlarmClock.EXTRA_MESSAGE, "Friday timer")
+            putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+        }
 
-            override fun onFinish() {
-                activeTimer = null
-                onFinished()
-            }
-        }.start()
+        if (intent.resolveActivity(context.packageManager) == null) return false
+
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
-    fun cancel() {
-        activeTimer?.cancel()
-        activeTimer = null
+    private companion object {
+        const val MAX_TIMER_SECONDS = 86_400L
     }
 }
