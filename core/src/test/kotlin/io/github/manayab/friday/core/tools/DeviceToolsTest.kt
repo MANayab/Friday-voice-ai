@@ -20,18 +20,25 @@ class DeviceToolsTest {
         assertEquals(listOf(false), controller.states)
     }
 
-    @Test fun timerToolSchedulesLongSecondsAndCompletionCallback() {
-        val scheduler = FakeTimerScheduler()
+    @Test fun timerToolReportsRequestSentToClockApp() {
+        val scheduler = FakeTimerScheduler(available = true)
         val registry = ToolRegistry().apply { register(TimerTool(scheduler)) }
         assertEquals(
-            ToolResult.Success("Timer started for 45 seconds."),
+            ToolResult.Success("Timer request sent to the Clock app for 45 seconds."),
             registry.execute(ToolCall("timer_start", mapOf("duration_seconds" to 45L)))
         )
         assertEquals(45L, scheduler.durationSeconds)
-        assertTrue(scheduler.finishedCallback != null)
     }
 
-    @Test fun zeroSecondTimerIsRejectedWithoutScheduling() {
+    @Test fun timerToolReturnsErrorWhenClockHandlerIsUnavailable() {
+        val scheduler = FakeTimerScheduler(available = false)
+        val result = ToolRegistry().apply { register(TimerTool(scheduler)) }
+            .execute(ToolCall("timer_start", mapOf("duration_seconds" to 45L)))
+        assertTrue(result is ToolResult.Error)
+        assertFalse(scheduler.wasStarted)
+    }
+
+    @Test fun zeroSecondTimerIsRejectedWithoutSending() {
         val scheduler = FakeTimerScheduler()
         val result = ToolRegistry().apply { register(TimerTool(scheduler)) }
             .execute(ToolCall("timer_start", mapOf("duration_seconds" to 0L)))
@@ -39,7 +46,7 @@ class DeviceToolsTest {
         assertFalse(scheduler.wasStarted)
     }
 
-    @Test fun negativeTimerIsRejectedWithoutScheduling() {
+    @Test fun negativeTimerIsRejectedWithoutSending() {
         val scheduler = FakeTimerScheduler()
         val result = ToolRegistry().apply { register(TimerTool(scheduler)) }
             .execute(ToolCall("timer_start", mapOf("duration_seconds" to -1L)))
@@ -47,7 +54,7 @@ class DeviceToolsTest {
         assertFalse(scheduler.wasStarted)
     }
 
-    @Test fun absurdlyLongTimerIsRejectedWithoutScheduling() {
+    @Test fun absurdlyLongTimerIsRejectedWithoutSending() {
         val scheduler = FakeTimerScheduler()
         val result = ToolRegistry().apply { register(TimerTool(scheduler)) }
             .execute(ToolCall("timer_start", mapOf("duration_seconds" to 86_401L)))
@@ -60,15 +67,16 @@ class DeviceToolsTest {
         override fun setEnabled(enabled: Boolean) { states += enabled }
     }
 
-    private class FakeTimerScheduler : TimerScheduler {
+    private class FakeTimerScheduler(
+        private val available: Boolean = true
+    ) : TimerScheduler {
         var wasStarted = false
         var durationSeconds: Long? = null
-        var finishedCallback: (() -> Unit)? = null
 
-        override fun start(durationSeconds: Long, onFinished: () -> Unit) {
-            wasStarted = true
+        override fun start(durationSeconds: Long): Boolean {
+            wasStarted = available
             this.durationSeconds = durationSeconds
-            finishedCallback = onFinished
+            return available
         }
     }
 }
