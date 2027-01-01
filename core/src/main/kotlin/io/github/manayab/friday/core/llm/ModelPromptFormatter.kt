@@ -1,20 +1,33 @@
 package io.github.manayab.friday.core.llm
 
 /**
- * Minimal text-only chat framing copied from each selected GGUF tokenizer.chat_template.
+ * Minimal text-only framing aligned with each candidate's documented GGUF chat format.
  * LLM replies remain plain text and are never interpreted as device tool calls.
  */
-enum class FridayModelProfile {
-    QWEN35_08B,
-    MINICPM5_1B
+enum class FridayModelProfile(
+    val stopTokens: List<String>
+) {
+    QWEN35_08B(listOf("<|im_end|>")),
+    QWEN35_2B(listOf("<|im_end|>")),
+    MINICPM5_1B(listOf("<|im_end|>"))
 }
 
 object ModelPromptFormatter {
     fun format(profile: FridayModelProfile, userText: String): String {
         require(userText.isNotBlank()) { "Prompt must not be blank." }
-        // Both embedded templates emit this assistant prefix with thinking disabled:
-        // an explicitly empty think block followed by a blank line.
-        return "<|im_start|>user\n$userText<|im_end|>\n" +
-            "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+
+        val chatPrefix = "<|im_start|>user\n$userText<|im_end|>\n" +
+            "<|im_start|>assistant\n"
+
+        return when (profile) {
+            FridayModelProfile.MINICPM5_1B ->
+                // OpenBMB's tokenizer config sets add_bos_token=false; include <s> explicitly.
+                // Its documented no-think ChatML template has no empty <think> block.
+                "<s>$chatPrefix"
+            FridayModelProfile.QWEN35_08B,
+            FridayModelProfile.QWEN35_2B ->
+                // Qwen3.5's non-thinking branch uses an explicitly closed empty think block.
+                chatPrefix + "<think>\n\n</think>\n\n"
+        }
     }
 }
