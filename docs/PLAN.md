@@ -86,8 +86,8 @@ These are planned integrations, not claims that the components are already imple
 - Integrate llama.cpp at exact commit `9965d267ddb48a24f3031691528c0a02b622bd99` (MIT), including its ggml CPU backend.
 - Build only `arm64-v8a`; CPU inference first, no GPU backend assumption for the Redmi Dimensity 7025 Ultra.
 - Pin Android NDK `27.2.12479018` and CMake `3.22.1`. The native library uses `-O3 -DNDEBUG` even in the debug APK; the Kotlin/UI build remains debuggable.
-- No model is bundled or downloaded by the app. The owner imports any of three verified Qwen3.5-0.8B, MiniCPM5-1B or Qwen3.5-2B Q4_K_M files using Android's system file picker. Friday copies the selected candidate into private app storage and verifies its SHA-256.
-- The owner selects exactly one of the three candidate models. Benchmark only that model at exactly 2 CPU threads, context 1024, greedy sampling, five measured runs after one warm-up, and rotating English/Hindi/Hinglish prompts. Report medians and raw samples for successful replies. No multi-model automatic comparison or model winner selection is performed.
+- No model is bundled or downloaded by the app. The owner imports verified Qwen3.5-0.8B or Qwen3.5-2B Q4_K_M files using Android's system file picker. Qwen3.5-2B is the owner-selected default; Qwen3.5-0.8B is the fast alternative. MiniCPM5-1B is retired from the recommended shortlist after 15/15 blank measured replies in the earlier Redmi test; its existing importer/selector remains unchanged in this docs/default-only update. Friday copies an imported file into private app storage and verifies its SHA-256.
+- Benchmark only one selected model at exactly 2 CPU threads, context 1024, greedy sampling, five measured runs after one warm-up, and rotating English/Hindi/Hinglish prompts. Report medians and raw samples for successful replies. No multi-model automatic comparison is performed. The owner selected Qwen3.5-2B as default and Qwen3.5-0.8B as the fast alternative based on Redmi measurements.
 - Build the native CPU backend for ARMv8.2-A dotprod and FP16 using `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16`; CI must verify the exact compile flag. This target is supported by the Cortex-A78/A55 core family used in Dimensity 7025 devices, but the owner must still validate the actual handset's runtime behavior.
 - Prompt framing is model-specific. Qwen3.5 uses its non-thinking empty-think assistant prefix. MiniCPM5's OpenBMB tokenizer configuration sets `add_bos_token=false`, so Friday explicitly prepends `<s>` while retaining its no-thinking empty `<think>\\n\\n</think>\\n\\n` suffix. Friday explicitly stops on `<|im_end|>` and also honors llama.cpp's configured EOS/EOT tokens such as `</s>`. Blank replies are FAILED and include sampled token IDs; no zero-speed metric is shown.
 - JNI sends prompt UTF-8 bytes and returns output UTF-8 bytes; Kotlin safely decodes a truncated final code point. Hindi and emoji decoder tests cover this path.
@@ -97,7 +97,7 @@ These are planned integrations, not claims that the components are already imple
 - Android app manifest must not declare `android.permission.INTERNET`. Initial PC Gradle/CMake configuration fetches the pinned llama.cpp source from GitHub; that build-time PC connection is not app runtime network access.
 - No microphone, STT, TTS, wake word, background service, cloud API, model auto-download or model selection decision is included. Actual speed/quality measurements must be run by the owner on the Redmi; CI only verifies compilation and tests.
 
-M1 Module 3 remains under owner review until the draft PR CI is green and the owner completes the Redmi test. Do not start Module 4 or M2 until explicitly approved.
+M1 Module 3 has completed the owner's Redmi model evaluation and default-model decision. PR #6 remains under review until the final CI run for the updated head is green; then it may be marked ready for review. Do not merge the PR or start Module 4 or M2 without explicit owner approval.
 
 ## M1 technical baseline
 
@@ -114,9 +114,9 @@ M1 Module 3 remains under owner review until the draft PR CI is green and the ow
 
 ## M1 Module 3 model benchmark
 
-The app now contains a button-driven, CPU-only benchmark harness for three owner-imported Q4_K_M chat models: Qwen3.5-0.8B (LM Studio Community conversion), official OpenBMB MiniCPM5-1B, and Qwen3.5-2B (Unsloth conversion). The owner selects one candidate and Friday benchmarks only that model at 2 CPU threads. The files are SHA-256 verified, are not bundled in the APK and are not downloaded by Friday. The exact sources, licenses, checksums, model-specific prompt framing and fixed test procedure are recorded in [docs/LLM_BENCHMARK.md](LLM_BENCHMARK.md).
+The app contains a button-driven, CPU-only benchmark harness. The owner-selected default is Qwen3.5-2B Q4_K_M at 2 CPU threads; Qwen3.5-0.8B Q4_K_M remains the fast alternative. MiniCPM5-1B is retired from the recommended shortlist after its earlier 15/15 blank Redmi runs, although its legacy importer/selector remains in this PR. Imported files are SHA-256 verified, are not bundled in the APK and are not downloaded by Friday. Sources, licenses, checksums, model-specific prompt framing, fixed test procedure and owner device results are recorded in [docs/LLM_BENCHMARK.md](LLM_BENCHMARK.md).
 
-Run the benchmark on the target Redmi Note 14 5G. Review model load time, TTFT, generation tokens/sec, sampled process PSS, thermal behavior across repeat runs and English/Hindi/Hinglish response quality. No winner is selected until the owner reviews actual phone results. CI only verifies source compilation and unit tests; it is not a device benchmark.
+On the Redmi Note 14 5G, Qwen3.5-2B completed 5/5 runs with 1,187.70 ms median TTFT, 6.69 tokens/sec and 2,651.40 MB sampled peak process PSS (2,557.28 MB sampled increase). English/Hindi/Hinglish samples were coherent but truncated by the 64-token cap; this is not a comprehensive quality evaluation. The 0.8B alternative measured 488 ms TTFT and 15.2 tokens/sec, with poor Hindi quality reported by the owner. Memory pressure and end-to-end spoken latency remain risks. CI only verifies source compilation and unit tests; it is not a device benchmark.
 
 ## APPROVED M7 REQUIREMENTS
 
