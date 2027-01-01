@@ -60,6 +60,18 @@ jobjectArray generation_error(JNIEnv * env, const std::string & message) {
     return generation_result(env, "ERROR: " + message, "0", "0", "0", "0");
 }
 
+bool add_batch_token(
+    llama_batch_ext * batch,
+    llama_token token,
+    llama_pos position,
+    bool output_logits
+) {
+    const int32_t index = llama_batch_ext_add_token(batch, 0, token);
+    if (index < 0) return false;
+    return llama_batch_ext_set_pos(batch, index, &position) &&
+           llama_batch_ext_set_output_logits(batch, index, output_logits);
+}
+
 bool append_token_piece(const llama_vocab * vocab, llama_token token, std::string & output) {
     std::vector<char> piece(256);
     int32_t length = llama_token_to_piece(vocab, token, piece.data(),
@@ -100,7 +112,7 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeLoadModel(
 
     llama_context_params context_params = llama_context_default_params();
     context_params.n_ctx = static_cast<uint32_t>(std::max(256, context_size));
-    context_params.n_batch = 512;
+    context_params.n_batch = 1024;
     context_params.n_ubatch = 512;
     context_params.n_threads = std::max(1, static_cast<int>(thread_count));
     context_params.n_threads_batch = std::max(1, static_cast<int>(thread_count));
@@ -135,7 +147,7 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
         return generation_error(env, "No model is loaded.");
     }
 
-    // Each benchmark prompt is independent; clear recurrent/KV state between requests.
+    // Each request is independent; clear the model's KV/recurrent state first.
     llama_memory_clear(llama_get_memory(g_context), true);
 
     const auto request_start = std::chrono::steady_clock::now();
@@ -156,32 +168,28 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
     }
     tokens.resize(static_cast<size_t>(token_count));
 
-    llama_batch batch = llama_batch_init(token_count, 0, 1);
-    if (batch.token == nullptr || batch.pos == nullptr || batch.n_seq_id == nullptr ||
-        batch.seq_id == nullptr || batch.logits == nullptr) {
-        llama_batch_free(batch);
-        return generation_error(env, "Could not allocate the inference batch.");
-    }
+    llama_batch_ext * batch = llama_batch_ext_init(g_context);
+    if (batch == nullptr) return generation_error(env, "Could not allocate the inference batch.");
 
-    batch.n_tokens = token_count;
+    llama_batch_ext_clear(batch);
     for (int32_t i = 0; i < token_count; ++i) {
-        batch.token[i] = tokens[static_cast<size_t>(i)];
-        batch.pos[i] = i;
-        batch.n_seq_id[i] = 1;
-        batch.seq_id[i][0] = 0;
-        batch.logits[i] = (i == token_count - 1) ? 1 : 0;
+        const bool is_last = i == token_count - 1;
+        if (!add_batch_token(batch, tokens[static_cast<size_t>(i)], i, is_last)) {
+            llama_batch_ext_free(batch);
+            return generation_error(env, "Could not add a prompt token to the inference batch.");
+        }
     }
 
-    const int32_t decode_status = llama_decode(g_context, batch);
+    const int32_t decode_status = llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch);
     if (decode_status != 0) {
-        llama_batch_free(batch);
+        llama_batch_ext_free(batch);
         return generation_error(env, "Prompt evaluation failed (code " +
             std::to_string(decode_status) + ").");
     }
 
     llama_sampler * sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
     if (sampler == nullptr) {
-        llama_batch_free(batch);
+        llama_batch_ext_free(batch);
         return generation_error(env, "Could not create the sampler.");
     }
     llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
@@ -198,7 +206,7 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
     if (!llama_vocab_is_eog(g_vocab, current_token)) {
         if (!append_token_piece(g_vocab, current_token, output)) {
             llama_sampler_free(sampler);
-            llama_batch_free(batch);
+            llama_batch_ext_free(batch);
             return generation_error(env, "Could not decode the first output token.");
         }
         generated = 1;
@@ -206,25 +214,28 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
 
     for (int32_t index = 1; index < output_limit; ++index) {
         if (llama_vocab_is_eog(g_vocab, current_token)) break;
-        batch.n_tokens = 1;
-        batch.token[0] = current_token;
-        batch.pos[0] = token_count + index - 1;
-        batch.n_seq_id[0] = 1;
-        batch.seq_id[0][0] = 0;
-        batch.logits[0] = 1;
 
-        const int32_t status = llama_decode(g_context, batch);
+        llama_batch_ext_clear(batch);
+        const llama_pos position = token_count + index - 1;
+        if (!add_batch_token(batch, current_token, position, true)) {
+            llama_sampler_free(sampler);
+            llama_batch_ext_free(batch);
+            return generation_error(env, "Could not add a generated token to the inference batch.");
+        }
+
+        const int32_t status = llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch);
         if (status != 0) {
             llama_sampler_free(sampler);
-            llama_batch_free(batch);
+            llama_batch_ext_free(batch);
             return generation_error(env, "Token generation failed (code " +
                 std::to_string(status) + ").");
         }
+
         current_token = llama_sampler_sample(sampler, g_context, -1);
         if (llama_vocab_is_eog(g_vocab, current_token)) break;
         if (!append_token_piece(g_vocab, current_token, output)) {
             llama_sampler_free(sampler);
-            llama_batch_free(batch);
+            llama_batch_ext_free(batch);
             return generation_error(env, "Could not decode an output token.");
         }
         ++generated;
@@ -239,7 +250,7 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
         : 0.0;
 
     llama_sampler_free(sampler);
-    llama_batch_free(batch);
+    llama_batch_ext_free(batch);
     return generation_result(
         env, output, std::to_string(ttft_ms), std::to_string(generation_tps),
         std::to_string(token_count), std::to_string(generated)
