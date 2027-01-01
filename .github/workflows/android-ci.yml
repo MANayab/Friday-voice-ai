@@ -54,6 +54,17 @@ jobs:
       - name: Assemble optimized-native debug APK
         run: ./gradlew :app:assembleDebug
 
+      - name: Verify optimized native Debug compiler flags
+        run: |
+          compile_db="$(find app/.cxx -name compile_commands.json -print -quit)"
+          if [ -z "$compile_db" ]; then
+            echo "CMake compile_commands.json was not generated"
+            exit 1
+          fi
+          grep -q -- '-O3' "$compile_db"
+          grep -q -- '-DNDEBUG' "$compile_db"
+          echo "Verified -O3 and -DNDEBUG in native Debug compile commands."
+
       - name: Upload core test reports
         if: always()
         uses: actions/upload-artifact@v7
