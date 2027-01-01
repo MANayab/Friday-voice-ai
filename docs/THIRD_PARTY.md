@@ -54,7 +54,8 @@ The pinned llama.cpp commit `9965d267ddb48a24f3031691528c0a02b622bd99` reads `GG
 
 ## Planned but not included in this module
 
-- sherpa-onnx and any wake-word, VAD, speaker-verification or STT model.\n- Automatic LLM-to-TTS integration, streaming speech and barge-in.
+- sherpa-onnx and any wake-word, VAD, speaker-verification or STT model.
+- Automatic LLM-to-TTS integration, streaming speech and barge-in.
 - Room persistence.
 - Any external speech or voice model asset.
 - GPU inference backends (Vulkan/OpenCL); the first target is CPU-only.
