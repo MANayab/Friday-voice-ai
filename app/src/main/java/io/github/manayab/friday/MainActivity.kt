@@ -236,17 +236,20 @@ class MainActivity : ComponentActivity() {
                         Text("Select one model to benchmark at 2 threads", style = MaterialTheme.typography.titleMedium)
                         RadioButton(
                             selected = selectedBenchmarkModel == BenchmarkModel.QWEN35,
-                            onClick = { selectedBenchmarkModel = BenchmarkModel.QWEN35 }
+                            onClick = { selectedBenchmarkModel = BenchmarkModel.QWEN35 },
+                            enabled = !benchmarkBusy
                         )
                         Text("Qwen3.5-0.8B")
                         RadioButton(
                             selected = selectedBenchmarkModel == BenchmarkModel.MINICPM5,
-                            onClick = { selectedBenchmarkModel = BenchmarkModel.MINICPM5 }
+                            onClick = { selectedBenchmarkModel = BenchmarkModel.MINICPM5 },
+                            enabled = !benchmarkBusy
                         )
                         Text("MiniCPM5-1B")
                         RadioButton(
                             selected = selectedBenchmarkModel == BenchmarkModel.QWEN35_2B,
-                            onClick = { selectedBenchmarkModel = BenchmarkModel.QWEN35_2B }
+                            onClick = { selectedBenchmarkModel = BenchmarkModel.QWEN35_2B },
+                            enabled = !benchmarkBusy
                         )
                         Text("Qwen3.5-2B")
 
