@@ -110,6 +110,20 @@ M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that t
 - Owner device acceptance on the Redmi Note 14 5G: verify engine initialization, offline English/Hindi voice availability, intelligible playback, Stop behavior, missing-voice messaging, and that no network-required voice is selected. Record actual results before declaring M2 complete.
 - Excluded: automatic LLM reply speech, streaming TTS, barge-in, microphone/STT, wake word, background service, voice cloning, and cloud/network TTS.
 
+### M3 — Round 1: manual offline speech-recognition test
+
+- Use sherpa-onnx Android runtime v2.0.4 (Apache-2.0), pinned through the official JitPack artifact coordinate.
+- The owner imports model files using Android's document picker. Friday does not download model files, call cloud APIs, or declare INTERNET permission.
+- English and Hindi use the multilingual Whisper small export from the approved model repository. The owner explicitly selects English or Hindi; Friday passes the corresponding Whisper language hint.
+- Hinglish uses the separate Oriserve Whisper-Hindi2Hinglish-Swift export. The owner explicitly selects Hinglish; the model is configured for Hindi speech transcription and emits Romanized Hinglish according to its model card.
+- Each model consists of exactly three selected files: encoder.int8.onnx, decoder.int8.onnx and tokens.txt. Friday copies them into app-private storage using a staging directory so a failed import does not replace a working model.
+- Request RECORD_AUDIO only after the owner taps Start. Capture 16 kHz mono PCM for at most 15 seconds, with a visible Stop and transcribe control. Audio is held in memory and is not saved.
+- Load the selected model and decode on a worker thread using CPU inference and two threads. Do not claim real-time performance before Redmi measurements.
+- Display the transcript for owner review only. Do not send it to FridayCommandRouter, ToolRegistry or the LLM in this round.
+- No wake word, always-listening, background microphone service, VAD, speaker verification, streaming transcription, audio persistence, cloud fallback or model auto-download.
+- Core tests verify explicit language-to-model mapping. GitHub CI can verify compilation and unit tests, but cannot verify audio quality, model compatibility, or runtime/memory performance on the Redmi Note 14 5G. Those require owner device testing.
+- Status: implementation is proposed in draft PR; model import and all three language paths still require handset acceptance.
+
 ## M1 technical baseline
 
 - Android application ID: io.github.manayab.friday
