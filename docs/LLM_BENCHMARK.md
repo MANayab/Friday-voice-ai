@@ -55,6 +55,7 @@ Template references:
 - ABI: arm64-v8a
 - CPU backend only; no GPU acceleration is assumed.
 - The native code is compiled with -O3 -DNDEBUG even for the Android debug APK. Kotlin and the app UI remain debuggable.
+- ARM CPU target: `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16`, emitted as `-march=armv8.2-a+dotprod+fp16`. CI fails if this exact option is missing from native compile commands.
 - CMake fetches the pinned source on the development PC/CI build. This does not add INTERNET permission to Friday and is not an app runtime download.
 
 ## Import and privacy
@@ -88,12 +89,24 @@ TTFT includes prompt tokenization and prompt evaluation. Generation tokens/sec e
 
 ## Redmi Note 14 5G test procedure
 
-1. Install the CI debug APK on the Redmi Note 14 5G (Android 16 / HyperOS).
-2. Keep the phone unplugged, close other heavy apps and let the device cool to room temperature.
-3. Import the exact Qwen3.5 and MiniCPM5 files through the in-app file picker.
-4. Tap Run benchmark (both models) and wait for both sequential tests to finish. Do not switch away from Friday while the run is active.
-5. Review the reported TTFT, generation tokens/sec, load time, sampled PSS and English/Hindi/Hinglish responses.
-6. Let the phone cool, then run the benchmark again. Compare repeat runs rather than relying on a single result.
-7. Use the one-off text prompt field to ask each model the same additional question if desired.\n8. Check that the existing flashlight and Clock timer commands still behave as before.
+### Download the exact model files
 
-CI proves compilation, the requested ARM target flags and core unit tests only. It cannot prove real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.
+Download each file directly on the phone using the links below. These are the exact files whose SHA-256 values Friday checks during import.
+
+- [Qwen3.5-0.8B Q4_K_M — 528 MB](https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf)
+- [MiniCPM5-1B Q4_K_M — 688 MB](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf)
+
+### Install and run
+
+1. Open PR #6 on GitHub, select **Checks**, open the latest green Android CI run, and download the **Friday-debug-apk** artifact.
+2. Extract the ZIP on your PC, transfer `app-debug.apk` to the Redmi using normal USB File Transfer, and install it from the phone's Files app. No USB debugging or ADB is needed.
+3. On the Redmi, open the two direct model links above in the browser and download both GGUF files. Keep the original files in Downloads until Friday confirms each import.
+4. Open Friday. Tap **Import Qwen3.5 Q4_K_M**, choose `Qwen3.5-0.8B-Q4_K_M.gguf` in Android's file picker, and wait for the SHA-256 verification message.
+5. Tap **Import MiniCPM5 Q4_K_M**, choose `MiniCPM5-1B-Q4_K_M.gguf`, and wait for verification.
+6. Keep the phone unplugged, close heavy apps and let the phone cool before testing. Tap **Run benchmark (2 / 4 / 6 threads)**.
+7. Friday keeps the screen awake and locks orientation while it runs. Watch the progress bar and elapsed time. **Cancel benchmark** requests cancellation at the next native token boundary.
+8. When the run finishes, tap **Copy report** and paste the report into the project chat. It includes five measured runs and medians for each model at 2, 4 and 6 threads.
+9. Review English, Hindi and Hinglish outputs, plus TTFT, generation speed, load time, PSS and thermal status. If you repeat the run, allow the phone to cool first.
+10. Use **Try a text prompt** to compare both models on the same Hindi and emoji prompt if desired. Check flashlight and Clock timer commands still work.
+
+CI verifies compilation, unit tests and the emitted ARM compiler flags. It cannot prove handset runtime feature availability, real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.
