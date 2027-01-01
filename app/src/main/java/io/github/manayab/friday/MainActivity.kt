@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                         }
                         Text(resultMessage, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Timer runs only while this screen is active. No voice or background service is included.",
+                            "Timer is in-process and may stop if Friday is closed or its process is stopped. No background service is included.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
