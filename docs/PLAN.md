@@ -163,3 +163,14 @@ These requirements were explicitly approved for the later M7 YouTube / YouTube M
 - Do not merge, push directly to main, change repository settings, add secrets, or deploy without the owner's explicit approval.
 - Do not add dependencies or accept toolchain upgrades without approval and a documented license review.
 - Keep each round small; do not begin the next round until the owner explicitly approves it.
+
+
+### M2 — Hinglish transliteration experiment (separate draft PR)
+
+- Investigate Android ICU's `Latin-Devanagari` transliterator, available through the Android platform API on the app's minimum API level (29); no third-party dependency, downloaded model, network access or permission is added.
+- Check `Transliterator.getAvailableIDs()` at runtime because Android documents that registered transliterator IDs vary across Android releases and device manufacturers.
+- If the exact ID is available, create an editable Hindi-script preview from Roman Hinglish. Preserve the product name "Friday" in Latin script. The owner must review/correct the preview before speaking.
+- Speak the reviewed preview using the installed offline `hi-IN` voice. If the transliterator is unavailable or conversion fails, do not silently substitute text; show a clear status and require manual Hindi/English selection.
+- Transliteration is approximate script conversion, not translation or semantic Hinglish understanding. It may render colloquial spellings or other English names incorrectly; the editable preview is intentional.
+- CI can verify Android compilation and existing unit tests but cannot establish that the target Redmi exposes the transliterator or that converted speech sounds natural. Owner device testing is required.
+- This experiment is separate from PR #7; PR #7 remains untouched and draft until the owner decides how to finalize M2 Round 1.
