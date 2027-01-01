@@ -22,8 +22,8 @@ object ModelPromptFormatter {
         return when (profile) {
             FridayModelProfile.MINICPM5_1B ->
                 // OpenBMB's tokenizer config sets add_bos_token=false; include <s> explicitly.
-                // Its documented no-think ChatML template has no empty <think> block.
-                "<s>$chatPrefix"
+                // The no-think branch closes an empty think block; BOS must be explicit.
+                "<s>$chatPrefix<think>\n\n</think>\n\n"
             FridayModelProfile.QWEN35_08B,
             FridayModelProfile.QWEN35_2B ->
                 // Qwen3.5's non-thinking branch uses an explicitly closed empty think block.
