@@ -175,4 +175,9 @@ class FridayCommandRouterTest {
     @Test fun internalFullStopIsNotIgnored() {
         assertEquals(CommandRouteResult.Unknown, router.route("turn.on torch"))
     }
+
+    @Test fun repeatedTrailingPunctuationDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("turn on torch.."))
+        assertEquals(CommandRouteResult.Unknown, router.route("turn on torch।."))
+    }
 }
