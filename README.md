@@ -1,6 +1,6 @@
 # Friday-voice-ai
 
-> **Project status — M1 Module 1 is still in progress.** The tool API and registry correction is under review; Module 2 has not started.
+> **Project status — M1 Module 2 is in progress.** The typed English, Hindi and Hinglish command router, flashlight tool and Clock app timer handoff are under development. M1 is not complete; no voice, LLM or background service is included.
 
 Your personal Android voice assistant project, designed around owner verification, a code word and a PIN. Screen-off use is limited because many actions need the phone to be unlocked. Android first, then iOS and Windows.
 
@@ -8,7 +8,7 @@ Your personal Android voice assistant project, designed around owner verificatio
 
 ## Project status
 
-The Android project skeleton, typed tool contracts and registry are being corrected and verified. The voice pipeline and device-control features are planned, not yet implemented. GitHub Actions builds the debug APK and runs the core unit tests.
+The core registry and typed tool API are merged. This Module 2 change adds exact-match text command routing and flashlight/timer tool integrations through ToolRegistry. Timer requests are sent to the Android Clock app using ACTION_SET_TIMER; Friday reports the handoff and cannot confirm that the Clock app accepted or started the timer. Voice, an LLM, wake word and background service remain planned work.
 
 ## Project documents
 

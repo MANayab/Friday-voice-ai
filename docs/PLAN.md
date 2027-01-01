@@ -47,7 +47,7 @@ These are planned integrations, not claims that the components are already imple
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M1 | Text core loop foundation | In progress — API correction under review |
+| M1 | Text core loop foundation | In progress — Module 2 command router and device tools under review |
 | M2 | Text-to-speech | Planned |
 | M3 | Speech-to-text | Planned |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
@@ -64,11 +64,24 @@ These are planned integrations, not claims that the components are already imple
 - Round 1: Import existing PC project — skipped because no surviving project files were available.
 - Round 2: Android project skeleton, Gradle wrapper and GitHub Actions CI — merged.
 - Round 3: Android Studio open, Gradle JDK setup and successful sync — complete.
-- Round 4: Original registry implementation merged; API/security review identified missing typed validation and PIN authorization, now addressed by the m1/fix-registry PR.
+- Round 4: Typed tool API and registry — merged, with 14 core tests.
 - Round 5: Project, Android Studio and third-party license documentation — merged.
-- Round 6: Main-branch CI, APK artifact and Android Studio sync were verified; the subsequent API review means M1 remains in progress until this correction is reviewed, merged by the owner, and verified on main.
+- Round 6: Main-branch CI, APK artifact and Android Studio sync — verified.
 
-M1 Module 1 is **not complete** while the registry correction is awaiting owner review. Do not begin Module 2 until the owner explicitly approves it.
+### M1 — Module 2 (current)
+
+- Deterministic rule-based command routing for typed English, Hindi and Hinglish input. The complete normalized input must match a supported phrase; only the approved edge words “please”, “friday”, “hey friday” and “zara” may be added.
+- Inputs containing negation, extra unsupported words, unsupported timer units, decimal durations, cancellation language or partial phrase matches must not produce a ToolCall.
+- Flashlight on/off and timer tools are dispatched only through ToolRegistry.
+- The Android timer adapter sends ACTION_SET_TIMER to a compatible Clock app with the duration, a Friday label and the documented skip-UI flag.
+- The app declares com.android.alarm.permission.SET_ALARM and package visibility for ACTION_SET_TIMER. If no handler is available or launch is rejected, the timer tool returns Error.
+- A successful handoff is reported as “Timer request sent to the Clock app”; Friday does not claim that the Clock app accepted or started the timer.
+- A timer handed to the Clock app is expected to continue independently of Friday's process, subject to the receiving Clock app and device behavior. This must be checked on the target Redmi device.
+- A minimal Compose text input and result line provide a manual test surface. No LLM, microphone, speech recognition, wake word, foreground service or custom countdown service is included.
+- Timer durations are passed as Long seconds and limited to 1 second through 24 hours, matching the documented Clock intent length range.
+- Status: implementation is under review in PR for branch m1/command-router; M1 remains in progress until the owner merges and main CI is verified.
+
+M1 Module 2 is not complete until the owner reviews and merges its PR and the resulting main CI succeeds. Do not begin the next module without the owner's explicit approval.
 
 ## M1 technical baseline
 
@@ -82,8 +95,6 @@ M1 Module 1 is **not complete** while the registry correction is awaiting owner 
 - Kotlin: 2.5.0
 - Compose BOM: 2026.04.01
 - Core unit-test framework: JUnit 4.13.2
-
-The Android app remains the initial Compose skeleton. The core module contains platform-independent contracts and registry logic. Device-control implementations such as flashlight and timers are not part of this correction.
 
 ## LLM evaluation plan (future work)
 
@@ -111,7 +122,8 @@ These requirements were explicitly approved for the later M7 YouTube / YouTube M
 
 - The Android app does not yet implement the voice pipeline.
 - No wake-word or always-listening service is implemented.
-- Screen-off use is limited because many actions require the phone to be unlocked. Background execution and battery behavior must be tested on the target HyperOS device.
+- Screen-off use is limited because many actions need the phone to be unlocked. The Clock app owns handed-off timers; actual acceptance and ringing behavior must be verified on the target HyperOS device.
+- Flashlight access can fail if Android camera resources are busy or the camera service is unavailable.
 - Speaker verification must be tested against replay and voice-cloning risks.
 - Third-party model and training-data licenses must be reviewed separately.
 - WhatsApp automation may be restricted by the service; no unsupported automation is promised.
