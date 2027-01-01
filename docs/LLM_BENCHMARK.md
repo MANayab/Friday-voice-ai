@@ -2,14 +2,14 @@
 
 ## Scope
 
-This module provides CPU-only llama.cpp inference and an in-app benchmark for three optional, owner-imported Q4_K_M GGUF chat models. The owner selects exactly one model; Friday runs one warm-up and five measured prompts at exactly 2 CPU threads. It does not automatically compare all candidates or select a winner.
+This module provides CPU-only llama.cpp inference and an in-app benchmark for owner-imported Q4_K_M GGUF chat models. Following Redmi device evaluation, Qwen3.5-2B Q4_K_M is the default model; Qwen3.5-0.8B Q4_K_M remains the selectable fast alternative. MiniCPM5-1B is retired from the recommended candidate shortlist after its earlier blank-output test. Its existing importer/selector remains in this PR unchanged; removing that legacy UI path is outside this documentation-and-default-only update. Friday benchmarks one selected model with one warm-up and five measured prompts at exactly 2 CPU threads.
 
 ## Exact model files
 
 | Candidate | Exact file | File-page size | License | SHA-256 |
 | --- | --- | ---: | --- | --- |
 | Qwen3.5-0.8B | `Qwen3.5-0.8B-Q4_K_M.gguf` from LM Studio Community's conversion of post-trained `Qwen/Qwen3.5-0.8B` | 528 MB | Apache-2.0 | `f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec` |
-| MiniCPM5-1B | `MiniCPM5-1B-Q4_K_M.gguf` from official OpenBMB GGUF files | 688 MB | Apache-2.0 | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
+| MiniCPM5-1B (retired test candidate; legacy importer remains) | `MiniCPM5-1B-Q4_K_M.gguf` from official OpenBMB GGUF files | 688 MB | Apache-2.0 | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
 | Qwen3.5-2B | `Qwen3.5-2B-Q4_K_M.gguf` from Unsloth's GGUF conversion of `Qwen/Qwen3.5-2B` | 1.28 GB | Apache-2.0 | `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223` |
 
 The Hugging Face file pages display rounded sizes; exact byte counts are not exposed there. Friday's import diagnostic reports the exact copied byte count and actual SHA-256. SHA-256 verification remains mandatory.
@@ -46,6 +46,33 @@ The missing-BOS defect is confirmed by the published tokenizer configuration and
 ### Qwen3.5
 
 Qwen3.5-0.8B and Qwen3.5-2B retain the non-thinking Qwen prompt branch with its explicit empty think block. Friday passes `<|im_end|>` as an explicit stop marker and also honors llama.cpp's configured EOG tokens.
+
+## Redmi Note 14 5G results and model decision
+
+The owner supplied the following on-device results. These are measurements from the Redmi Note 14 5G, not GitHub Actions performance claims.
+
+| Model | Threads | Successful measured runs | Median TTFT | Median generation speed | Memory / PSS | Owner quality notes |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| Qwen3.5-0.8B Q4_K_M | 2 | Earlier test report; exact run count not retained here | 488 ms | 15.2 tokens/sec | Not reported | Hindi quality poor. Kept as the selectable fast alternative. |
+| MiniCPM5-1B Q4_K_M | 2 | 0/15 nonblank replies in the earlier device test | Not meaningful | Not meaningful | Not reported | Blank output in all 15 measured runs before the explicit-BOS prompt correction. Retired from the recommended shortlist; no post-fix Redmi result is claimed. |
+| Qwen3.5-2B Q4_K_M | 2 | 5/5; 0 failed | 1,187.70 ms | 6.69 tokens/sec | Baseline 94.12 MB; sampled peak 2,651.40 MB; sampled delta 2,557.28 MB | Supplied English, Hindi and Hinglish samples were coherent/readable. Displayed samples were truncated by the 64-token output cap, so this is a limited sample review, not a comprehensive language-quality evaluation. |
+
+Qwen3.5-2B additional measurements: model load plus context setup 5,570.92 ms; prompt/output tokens 133/315; sampled peak Android thermal status NONE. Its TTFT samples were 880.98, 1,007.26, 1,201.98, 1,187.70 and 1,304.40 ms. Generation samples were 6.61, 6.74, 6.72, 6.57 and 6.69 tokens/sec.
+
+### Owner decision
+
+- **Default: Qwen3.5-2B Q4_K_M at 2 CPU threads.**
+- **Fast alternative: Qwen3.5-0.8B Q4_K_M.** Its measured 15.2 tokens/sec and 488 ms TTFT are faster, but the owner reported poor Hindi quality.
+- **Retired from the recommended shortlist: MiniCPM5-1B Q4_K_M.** Its earlier 15/15 blank measured replies made it unsuitable for selection. The missing-BOS defect was subsequently corrected in the prompt formatter, but no post-fix Redmi result was supplied; retirement does not assert that the fix failed.
+- This is the owner's device-based product decision, not an automated benchmark winner calculation.
+
+### Latency and memory risks
+
+Qwen3.5-2B's 1,187.70 ms median TTFT is below the product's aspirational two-second first-spoken-word target only as a model benchmark measurement. It includes prompt tokenization and prompt evaluation, excludes future STT/TTS, wake-word, routing and audio-startup overhead, and therefore does not establish end-to-end spoken-response latency. Generation at 6.69 tokens/sec is materially slower than the 0.8B alternative; longer answers will take proportionally longer, and the 5.57-second load/context setup is a cold-load cost when a model must be loaded.
+
+The sampled 2,651.40 MB process PSS (2,557.28 MB above the 94.12 MB baseline) is a substantial memory-pressure risk on an 8 GB handset. PSS is sampled rather than continuously monitored, so it may miss a higher transient peak. Other apps, Android/HyperOS services and model/context allocations also need memory headroom. Possible consequences include system memory pressure, background-app eviction or process termination; the supplied report does not prove that any of those occurred. Repeat testing under ordinary multitasking and after longer sessions is still needed. Thermal status NONE is only the reported sample, not proof of sustained thermal stability.
+
+The Qwen3.5-2B default is an owner-selected quality/size trade-off, not a claim that it is the fastest or lowest-memory option. Keep the 0.8B fast alternative available and monitor memory/latency in real use.
 
 ## Native build
 
@@ -102,4 +129,4 @@ TTFT includes prompt tokenization and prompt evaluation. Generation tokens/sec e
 9. Review response quality as well as TTFT, generation speed, PSS and thermal status. Repeat only after allowing the phone to cool.
 10. The separate **Try a text prompt** controls can test one imported model without running the five-prompt benchmark.
 
-CI verifies compilation, unit tests and emitted ARM compiler flags. It cannot prove handset runtime feature availability, real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.
+CI verifies compilation, unit tests and emitted ARM compiler flags. It cannot prove handset runtime feature availability, real-device speed, thermal stability, memory headroom or language quality. The owner has reviewed the Redmi results and selected Qwen3.5-2B as the default, with Qwen3.5-0.8B retained as the fast alternative. The final PR CI run must still pass before PR #6 is marked ready for review.
