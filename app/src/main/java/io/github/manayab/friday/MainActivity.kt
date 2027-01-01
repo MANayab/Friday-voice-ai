@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -33,9 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val scheduler = AndroidTimerScheduler {
-            resultMessage = "Timer finished."
-        }
+        val scheduler = AndroidTimerScheduler()
         timerScheduler = scheduler
 
         setContent {
@@ -46,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 ToolRegistry().apply {
                     register(FlashlightOnTool(flashlight))
                     register(FlashlightOffTool(flashlight))
-                    register(TimerTool(scheduler))
+                    register(TimerTool(scheduler) { resultMessage = "Timer finished." })
                 }
             }
 
@@ -61,7 +60,7 @@ class MainActivity : ComponentActivity() {
                             value = command,
                             onValueChange = { command = it },
                             label = { Text("English, Hindi or Hinglish command") },
-                            modifier = Modifier.fillMaxSize(fraction = 0.22f),
+                            modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
                         Button(onClick = {
