@@ -21,6 +21,7 @@ Sources and direct file downloads:
 - MiniCPM5-1B final post-trained model: https://huggingface.co/openbmb/MiniCPM5-1B
 - Official OpenBMB MiniCPM5-1B GGUF repository: https://huggingface.co/openbmb/MiniCPM5-1B-GGUF
 - MiniCPM5-1B Q4_K_M file: https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf
+- Independent technical reproduction of the MiniCPM5-1B GGUF BOS/template failure: https://gianlucamazza.github.io/xllama/phase16-model-scouting.html
 - Qwen3.5-2B base model: https://huggingface.co/Qwen/Qwen3.5-2B
 - Unsloth Qwen3.5-2B GGUF repository and Q4_K_M file page: https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/blob/main/Qwen3.5-2B-Q4_K_M.gguf
 - Qwen3.5-2B direct download: https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf
@@ -34,9 +35,9 @@ The Qwen files are community GGUF conversions of the corresponding post-trained 
 The Redmi test exposed blank replies in all 15 measured runs on the previous build. Source inspection found that Friday had incorrectly treated MiniCPM5 as if it shared Qwen's prompt format.
 
 - OpenBMB's published tokenizer configuration sets `add_bos_token=false`. llama.cpp's `llama_tokenize(..., add_special=true, ...)` only inserts BOS when the vocabulary metadata enables it, so Friday's previous prompt had no BOS.
-- Friday's previous prompt began with `<|im_start|>user` and did not explicitly add `<s>`. The missing BOS is a confirmed prompt-format defect because OpenBMB's tokenizer configuration disables automatic BOS insertion.
-- The MiniCPM5-1B no-thinking template uses the empty `<think>\\n\\n</think>\\n\\n` assistant suffix. Friday's previous prompt already included that portion, so it was not the blank-output cause.
-- OpenBMB's llama.cpp/Ollama deployment guide shows the ChatML message boundary `<|im_end|>` and explicitly configures `<|im_end|>` and `</s>` as stop strings. Friday now supplies `<|im_end|>` explicitly and also retains llama.cpp's configured EOS/EOT check for `</s>`.
+- Friday's previous prompt began with `<|im_start|>user` and did not explicitly add `<s>`. OpenBMB's tokenizer configuration sets `add_bos_token=false`; an independent inspection of the exact vendor GGUF also reports `tokenizer.ggml.add_bos_token=false`. llama.cpp therefore does not insert BOS automatically.
+- The MiniCPM5-1B no-thinking template uses the empty `<think>\\n\\n</think>\\n\\n` assistant suffix. Friday's previous prompt already included that portion, so it was not the blank-output cause. An independent technical reproduction of this GGUF reports an immediate `<|im_end|>` when the leading BOS is omitted, and coherent output when `<s>` and the empty no-think block are both present.
+- OpenBMB's llama.cpp/Ollama deployment guide documents the ChatML message boundary `<|im_end|>` and configures `<|im_end|>` plus `</s>` as stop strings. Friday now supplies `<|im_end|>` explicitly and also retains llama.cpp's configured EOS/EOT check for `</s>`.
 
 The corrected MiniCPM5 prompt prepends explicit `<s>` while retaining the empty no-thinking block. Sampled token IDs are returned to Kotlin; a blank decoded reply is marked FAILED and is never assigned a tokens/sec score.
 
