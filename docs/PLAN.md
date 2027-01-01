@@ -112,7 +112,7 @@ M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that t
 
 ### M3 — Round 1: manual offline speech-recognition test
 
-- Use sherpa-onnx Android runtime v2.0.4 (Apache-2.0), pinned through the official JitPack artifact coordinate.
+- Use the sherpa-onnx Android AAR v2.0.4 (Apache-2.0), pinned as `com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4` through JitPack.
 - The owner imports model files using Android's document picker. Friday does not download model files, call cloud APIs, or declare INTERNET permission.
 - English and Hindi use the multilingual Whisper small export from the approved model repository. The owner explicitly selects English or Hindi; Friday passes the corresponding Whisper language hint.
 - Hinglish uses the separate Oriserve Whisper-Hindi2Hinglish-Swift export. The owner explicitly selects Hinglish; the model is configured for Hindi speech transcription and emits Romanized Hinglish according to its model card.
