@@ -1,6 +1,7 @@
 package io.github.manayab.friday
 
 import android.content.ClipData
+import android.content.Intent
 import android.content.ClipboardManager
 import android.content.pm.ActivityInfo
 import android.net.Uri
@@ -159,6 +160,13 @@ class MainActivity : ComponentActivity() {
                             .padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { startActivity(Intent(this@MainActivity, SpeechTestActivity::class.java)) }
+                        ) {
+                            Text("Open text-to-speech test")
+                        }
+
                         Text("Friday command test", style = MaterialTheme.typography.headlineSmall)
                         OutlinedTextField(
                             value = command,
