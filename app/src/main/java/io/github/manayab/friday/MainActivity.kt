@@ -29,13 +29,11 @@ import io.github.manayab.friday.core.tools.TimerTool
 
 class MainActivity : ComponentActivity() {
     private var resultMessage by mutableStateOf("Type a command, then tap Run.")
-    private var timerScheduler: AndroidTimerScheduler? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val scheduler = AndroidTimerScheduler()
-        timerScheduler = scheduler
+        val timerScheduler = AndroidTimerScheduler(this)
 
         setContent {
             var command by remember { mutableStateOf("") }
@@ -45,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 ToolRegistry().apply {
                     register(FlashlightOnTool(flashlight))
                     register(FlashlightOffTool(flashlight))
-                    register(TimerTool(scheduler) { resultMessage = "Timer finished." })
+                    register(TimerTool(timerScheduler))
                 }
             }
 
@@ -80,18 +78,13 @@ class MainActivity : ComponentActivity() {
                         }
                         Text(resultMessage, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Timer is in-process and may stop if Friday is closed or its process is stopped. No background service is included.",
+                            "A timer request is handed to the Clock app. Friday cannot confirm " +
+                                "whether the Clock app accepted or started it.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
             }
         }
-    }
-
-    override fun onDestroy() {
-        timerScheduler?.cancel()
-        timerScheduler = null
-        super.onDestroy()
     }
 }
