@@ -6,17 +6,17 @@ This guide describes the current Windows development setup for Friday.
 
 - Android Studio: 2026.2.3 Patch 1
 - Operating system: Windows 11
-- Project folder used on the owner's PC: `C:\Users\MA NAYAB\AndroidStudioProjects\Friday-voice-ai`
+- Project folder used on the owner's PC: C:\Users\MA NAYAB\AndroidStudioProjects\Friday-voice-ai
 - Gradle JDK: Android Studio Embedded JDK
 - Android SDK compile/target platform: API 36
 
-The project was opened in Android Studio and a Gradle sync completed successfully during M1 Round 3.
+The project was opened in Android Studio and a Gradle sync completed successfully during M1 Round 3. A later local sync also completed successfully after the documentation PR.
 
 ## Open the existing project
 
 1. Start Android Studio.
 2. From the Welcome screen, choose **Open**. If another project is already open, choose **File → Open**.
-3. Browse to the existing `Friday-voice-ai` folder.
+3. Browse to the existing Friday-voice-ai folder.
 4. Select the folder and confirm **Open**.
 5. Wait for Android Studio to finish loading the project.
 
@@ -49,20 +49,20 @@ If sync fails, share the complete first error message and the relevant Build out
 5. Click **Run** (the green triangle).
 6. Wait for installation and launch.
 
-The current application is only the initial Compose skeleton; it is not yet the finished voice assistant.
+The current application is only the initial Compose skeleton; it is not yet the finished voice assistant. Screen-off use is limited because many actions need the phone to be unlocked.
 
 ## Update the local project after a PR is merged
 
 Only after the owner has merged the approved PR:
 
 1. In Android Studio, open the **Git** menu or the branch widget.
-2. Ensure the current branch is `main`.
+2. Ensure the current branch is main.
 3. Use **Git → Pull** (or **Update Project**, depending on the Android Studio UI).
 4. Confirm the pull completes without conflicts.
 5. Choose **File → Sync Project with Gradle Files**.
 6. Wait for **BUILD SUCCESSFUL**.
 
-Do not commit or push local changes unless the owner explicitly asks. Do not put API keys, signing keys, `local.properties`, or other machine-specific files in Git.
+Do not commit or push local changes unless the owner explicitly asks. Do not put API keys, signing keys, local.properties, or other machine-specific files in Git.
 
 ## Troubleshooting
 
