@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private var resultMessage by mutableStateOf("Type a command, then tap Run.")
     private var benchmarkStatus by mutableStateOf("Import both verified GGUF files to enable the benchmark.")
     private var benchmarkReport by mutableStateOf("")
+    private var importDiagnostic by mutableStateOf("")
     private var importStatus by mutableStateOf("Models stay in Friday's private app storage.")
     private var modelPromptStatus by mutableStateOf("Enter a prompt and choose which model to try.")
     private var modelPromptReply by mutableStateOf("")
@@ -116,7 +117,13 @@ class MainActivity : ComponentActivity() {
                     } catch (exception: Exception) {
                         runOnUiThread {
                             benchmarkBusy = false
-                            importStatus = "Import failed: ${exception.message ?: "unknown error"}"
+                            if (exception is FileVerificationException) {
+                                importDiagnostic = exception.diagnosticReport
+                                importStatus = "Import failed: file verification did not match. Copy the diagnostic details below."
+                            } else {
+                                importDiagnostic = exception.message.orEmpty()
+                                importStatus = "Import failed: ${exception.message ?: "unknown error"}"
+                            }
                             endLongOperation()
                         }
                     }
@@ -233,6 +240,15 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Text(importStatus, style = MaterialTheme.typography.bodySmall)
+                        if (importDiagnostic.isNotBlank()) {
+                            Text(importDiagnostic, style = MaterialTheme.typography.bodySmall)
+                            Button(
+                                onClick = { copyImportDiagnostic() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Copy verification details")
+                            }
+                        }
                         Text(benchmarkStatus, style = MaterialTheme.typography.bodyMedium)
                         if (benchmarkReport.isNotBlank()) {
                             Button(
@@ -378,6 +394,13 @@ class MainActivity : ComponentActivity() {
         cancelRequested.set(true)
         llamaEngine.cancelGeneration()
         benchmarkStatus = "Cancellation requested. Friday will stop after the current native step."
+    }
+
+    private fun copyImportDiagnostic() {
+        if (importDiagnostic.isBlank()) return
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Friday model verification diagnostic", importDiagnostic))
+        importStatus = "Verification details copied to clipboard."
     }
 
     private fun copyBenchmarkReport() {
