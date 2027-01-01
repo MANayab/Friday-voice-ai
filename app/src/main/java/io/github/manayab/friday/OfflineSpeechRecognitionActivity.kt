@@ -45,6 +45,7 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val recording = AtomicBoolean(false)
     @Volatile private var audioRecord: AudioRecord? = null
+    @Volatile private var screenVisible = false
     private var pendingModel: SpeechRecognitionModel? = null
 
     private var selectedLanguage by mutableStateOf(SpeechRecognitionLanguage.ENGLISH)
@@ -90,6 +91,11 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
         } else {
             status = "Microphone permission was denied. No audio was recorded."
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        screenVisible = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -218,6 +224,7 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
                 val directory = importer.modelDirectory(model)
                 check(importer.isImported(model)) { "Import the selected model before recording." }
                 recognizer = createRecognizer(directory, language.sherpaLanguageCode)
+                check(screenVisible) { "Speech test stopped because the screen left the foreground." }
 
                 val minBuffer = AudioRecord.getMinBufferSize(
                     SAMPLE_RATE,
@@ -265,7 +272,9 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
                 }
                 recorder.release()
                 audioRecord = null
+                recorder = null
 
+                check(screenVisible) { "Speech test stopped because the screen left the foreground." }
                 check(captured.size >= SAMPLE_RATE / 2) {
                     "Recording was too short. Record at least half a second and try again."
                 }
@@ -346,6 +355,7 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        screenVisible = false
         recording.set(false)
         try {
             audioRecord?.stop()
@@ -363,8 +373,6 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
         worker.shutdownNow()
         super.onDestroy()
     }
-
-    private fun refreshImportedStateAfterImport() = refreshImportedState()
 
     companion object {
         private const val SAMPLE_RATE = 16_000
