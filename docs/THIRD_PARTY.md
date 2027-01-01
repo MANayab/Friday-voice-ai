@@ -14,7 +14,8 @@ This file records the third-party components, build tools and optional user-impo
 | AndroidX Compose UI Tooling Preview | Version supplied by Compose BOM | Apache-2.0 | Compose preview support |
 | AndroidX Compose Material 3 | Version supplied by Compose BOM | Apache-2.0 | UI components |
 | Kotlin | 2.5.0 | Apache-2.0 | Application and core language/toolchain |
-| JUnit 4 | 4.13.2 | EPL-1.0 | Core unit tests only |\n| Android platform TextToSpeech API | Android SDK platform API; device TTS engine and voice assets supplied by Android/device provider | Platform/provider terms | Initial speech output through installed offline voices; no TTS library or voice asset is bundled by Friday |
+| JUnit 4 | 4.13.2 | EPL-1.0 | Core unit tests only |
+| Android platform TextToSpeech API | Android SDK platform API; device TTS engine and voice assets supplied by Android/device provider | Platform/provider terms | Initial speech output through installed offline voices; no TTS library or voice asset is bundled by Friday |
 
 AndroidX and Kotlin license texts and notices are distributed by their respective upstream projects. JUnit 4.13.2 is used only as a test dependency and is licensed under EPL-1.0.
 
