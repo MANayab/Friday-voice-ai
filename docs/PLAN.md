@@ -70,12 +70,15 @@ These are planned integrations, not claims that the components are already imple
 
 ### M1 — Module 2 (current)
 
-- Deterministic rule-based command routing for typed English, Hindi and Hinglish input.
-- Flashlight on/off and countdown timer tools implemented as core Tool contracts and routed only through ToolRegistry.
-- Android adapters use CameraManager.setTorchMode and CountDownTimer.
-- A minimal Compose text input and result line provide a manual test surface.
-- No LLM, microphone, speech recognition, wake word, foreground service, or background timer guarantee is included.
-- Timer durations are passed as non-negative Long seconds and limited to 1 second through 24 hours.
+- Deterministic rule-based command routing for typed English, Hindi and Hinglish input. The complete normalized input must match a supported phrase; only the approved edge words “please”, “friday”, “hey friday” and “zara” may be added.
+- Inputs containing negation, extra unsupported words, unsupported timer units, decimal durations, cancellation language or partial phrase matches must not produce a ToolCall.
+- Flashlight on/off and timer tools are dispatched only through ToolRegistry.
+- The Android timer adapter sends ACTION_SET_TIMER to a compatible Clock app with the duration, a Friday label and the documented skip-UI flag.
+- The app declares com.android.alarm.permission.SET_ALARM and package visibility for ACTION_SET_TIMER. If no handler is available or launch is rejected, the timer tool returns Error.
+- A successful handoff is reported as “Timer request sent to the Clock app”; Friday does not claim that the Clock app accepted or started the timer.
+- A timer handed to the Clock app is expected to continue independently of Friday's process, subject to the receiving Clock app and device behavior. This must be checked on the target Redmi device.
+- A minimal Compose text input and result line provide a manual test surface. No LLM, microphone, speech recognition, wake word, foreground service or custom countdown service is included.
+- Timer durations are passed as Long seconds and limited to 1 second through 24 hours, matching the documented Clock intent length range.
 - Status: implementation is under review in PR for branch m1/command-router; M1 remains in progress until the owner merges and main CI is verified.
 
 M1 Module 2 is not complete until the owner reviews and merges its PR and the resulting main CI succeeds. Do not begin the next module without the owner's explicit approval.
@@ -119,8 +122,7 @@ These requirements were explicitly approved for the later M7 YouTube / YouTube M
 
 - The Android app does not yet implement the voice pipeline.
 - No wake-word or always-listening service is implemented.
-- Screen-off use is limited because many actions need the phone to be unlocked. Background execution and battery behavior must be tested on the target HyperOS device.
-- The current timer is in-process only; it is not a guaranteed alarm and may stop if Friday's process is terminated.
+- Screen-off use is limited because many actions need the phone to be unlocked. The Clock app owns handed-off timers; actual acceptance and ringing behavior must be verified on the target HyperOS device.
 - Flashlight access can fail if Android camera resources are busy or the camera service is unavailable.
 - Speaker verification must be tested against replay and voice-cloning risks.
 - Third-party model and training-data licenses must be reviewed separately.
