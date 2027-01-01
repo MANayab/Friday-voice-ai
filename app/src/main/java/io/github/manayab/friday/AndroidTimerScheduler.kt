@@ -4,9 +4,7 @@ import android.os.CountDownTimer
 import io.github.manayab.friday.core.tools.TimerScheduler
 
 /** In-process timer for the test screen; it is cancelled when the activity is destroyed. */
-class AndroidTimerScheduler(
-    private val onTimerFinished: () -> Unit
-) : TimerScheduler {
+class AndroidTimerScheduler : TimerScheduler {
     private var activeTimer: CountDownTimer? = null
 
     override fun start(durationSeconds: Long, onFinished: () -> Unit) {
@@ -17,7 +15,6 @@ class AndroidTimerScheduler(
             override fun onFinish() {
                 activeTimer = null
                 onFinished()
-                onTimerFinished()
             }
         }.start()
     }
