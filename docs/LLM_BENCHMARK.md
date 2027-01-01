@@ -2,111 +2,103 @@
 
 ## Scope
 
-This module adds a CPU-only llama.cpp engine and an in-app button that compares two optional, user-imported GGUF chat models. It does not select a winner; the Redmi measurements and response quality must be reviewed by the owner.
+This module provides CPU-only llama.cpp inference and an in-app benchmark for three optional, owner-imported Q4_K_M GGUF chat models. The owner selects exactly one model; Friday runs one warm-up and five measured prompts at exactly 2 CPU threads. It does not automatically compare all candidates or select a winner.
 
 ## Exact model files
 
-Both candidates are chat/instruct checkpoints, not Base checkpoints, and both use Q4_K_M.
-
-| Candidate | Exact file | Approx. size | License | SHA-256 |
+| Candidate | Exact file | File-page size | License | SHA-256 |
 | --- | --- | ---: | --- | --- |
-| Qwen3.5-0.8B | `Qwen3.5-0.8B-Q4_K_M.gguf` from LM Studio Community's Qwen3.5-0.8B GGUF conversion | 528 MB | Apache-2.0 | `f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec` |
+| Qwen3.5-0.8B | `Qwen3.5-0.8B-Q4_K_M.gguf` from LM Studio Community's conversion of post-trained `Qwen/Qwen3.5-0.8B` | 528 MB | Apache-2.0 | `f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec` |
 | MiniCPM5-1B | `MiniCPM5-1B-Q4_K_M.gguf` from official OpenBMB GGUF files | 688 MB | Apache-2.0 | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
+| Qwen3.5-2B | `Qwen3.5-2B-Q4_K_M.gguf` from Unsloth's GGUF conversion of `Qwen/Qwen3.5-2B` | 1.28 GB | Apache-2.0 | `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223` |
 
-Sources:
+The Hugging Face file pages display rounded sizes; exact byte counts are not exposed there. Friday's import diagnostic reports the exact copied byte count and actual SHA-256. SHA-256 verification remains mandatory.
 
-- [Qwen3.5-0.8B post-trained model](https://huggingface.co/Qwen/Qwen3.5-0.8B)
-- [Qwen3.5-0.8B Q4_K_M community GGUF](https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF)
-- [MiniCPM5-1B final post-trained model](https://huggingface.co/openbmb/MiniCPM5-1B)
-- [Official OpenBMB MiniCPM5-1B GGUF files](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF)
+Sources and direct file downloads:
 
-The Qwen GGUF is a conversion published by LM Studio Community, with Qwen/Qwen3.5-0.8B as its source model. The upstream model tree distinguishes this post-trained checkpoint from Qwen3.5-0.8B-Base. The official ggml-org GGUF repository lists Q4_0, not Q4_K_M, so the benchmark uses the community Q4_K_M conversion. MiniCPM5's official repository identifies the selected file as the final post-trained GGUF; it is not the Base or SFT-only model.
+- Qwen3.5-0.8B base model: https://huggingface.co/Qwen/Qwen3.5-0.8B
+- Qwen3.5-0.8B Q4_K_M file: https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf
+- MiniCPM5-1B final post-trained model: https://huggingface.co/openbmb/MiniCPM5-1B
+- Official OpenBMB MiniCPM5-1B GGUF repository: https://huggingface.co/openbmb/MiniCPM5-1B-GGUF
+- MiniCPM5-1B Q4_K_M file: https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf
+- Qwen3.5-2B base model: https://huggingface.co/Qwen/Qwen3.5-2B
+- Unsloth Qwen3.5-2B GGUF repository and Q4_K_M file page: https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/blob/main/Qwen3.5-2B-Q4_K_M.gguf
+- Qwen3.5-2B direct download: https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf
 
-## Embedded chat-template verification and thinking mode
+The Qwen files are community GGUF conversions of the corresponding post-trained Qwen checkpoints, not Base checkpoints. MiniCPM5 uses OpenBMB's final post-trained model, not its Base or SFT-only checkpoint. The Qwen3.5-2B file page declares Apache-2.0, shows 1.28 GB and exposes SHA-256 `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`.
 
-Both selected GGUF chat templates use the same assistant generation prefix when thinking is disabled. The relevant template output is:
+## Chat-template, BOS and stop-token audit
 
-```text
-<|im_start|>assistant
-<think>
+### MiniCPM5-1B
 
-</think>
+The Redmi test exposed blank replies in all 15 measured runs on the previous build. Source inspection found that Friday had incorrectly treated MiniCPM5 as if it shared Qwen's prompt format.
 
-```
+- OpenBMB's published tokenizer configuration sets `add_bos_token=false`. llama.cpp's `llama_tokenize(..., add_special=true, ...)` only inserts BOS when the vocabulary metadata enables it, so Friday's previous prompt had no BOS.
+- Friday's previous prompt began with `<|im_start|>user` and did not explicitly add `<s>`. The missing BOS is a confirmed prompt-format defect.
+- OpenBMB's published deployment template uses ChatML framing: `<|im_start|>user ... <|im_end|>`, followed by `<|im_start|>assistant`. Its Ollama guide explicitly configures `<|im_end|>` and `</s>` as stop strings.
+- Friday's previous shared formatter also inserted an empty `<think>` block. OpenBMB's basic deployment template does not include that block for the standard chat path.
 
-- Qwen3.5's tokenizer chat template emits that empty block in its non-thinking branch; its template checks whether `enable_thinking` is explicitly true, otherwise it emits the closed empty block. Qwen3.5-0.8B is documented as non-thinking by default.
-- MiniCPM5-1B's official OpenBMB GGUF documentation says `enable_thinking=False` prefills the same empty think block and lets the model answer directly.
-- Friday now formats both models with the exact prefix above. It does not omit Qwen's think markers.
-- The benchmark uses deterministic greedy sampling for both models. This makes decoding repeatable; it does not reproduce each model publisher's recommended sampling temperatures.
+The corrected MiniCPM5 prompt starts with explicit `<s>`, uses the plain ChatML assistant prefix without the empty think block, and passes `<|im_end|>` as an explicit stop marker. Native generation also retains llama.cpp's vocabulary end-of-generation check, which covers configured EOS/EOT IDs such as `</s>`. Sampled token IDs are returned to Kotlin; a blank decoded reply is marked FAILED and is never assigned a tokens/sec score.
 
-Template references:
-- Qwen tokenizer template: https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/95ab6d408b035a1ca532ca6ec09f21071fbf4b22/chat_template.jinja
-- Qwen3.5-0.8B model card: https://huggingface.co/Qwen/Qwen3.5-0.8B
-- Official OpenBMB MiniCPM5 GGUF README: https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/blob/075694439cc4b49f0fdf565c7e99e72d8ef29379/README.md
+This is a source-confirmed input-format defect. The new Redmi run is still required to verify that the fix restores nonblank MiniCPM5 output on the target handset.
 
+### Qwen3.5
+
+Qwen3.5-0.8B and Qwen3.5-2B retain the non-thinking Qwen prompt branch with its explicit empty think block. Friday passes `<|im_end|>` as an explicit stop marker and also honors llama.cpp's configured EOG tokens.
 
 ## Native build
 
-- llama.cpp commit: 9965d267ddb48a24f3031691528c0a02b622bd99
-- Upstream CMake project version at that commit: 1.3.0-dev
+- llama.cpp commit: `9965d267ddb48a24f3031691528c0a02b622bd99`
 - llama.cpp / bundled ggml license: MIT
-- Android NDK: 27.2.12479018
-- CMake: 3.22.1
-- ABI: arm64-v8a
+- Android NDK: `27.2.12479018`
+- CMake: `3.22.1`
+- ABI: `arm64-v8a`
 - CPU backend only; no GPU acceleration is assumed.
-- The native code is compiled with -O3 -DNDEBUG even for the Android debug APK. Kotlin and the app UI remain debuggable.
+- Native code is compiled with `-O3 -DNDEBUG` even for the Android debug APK. Kotlin/UI remain a normal debuggable Android build.
 - ARM CPU target: `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16`, emitted as `-march=armv8.2-a+dotprod+fp16`. CI fails if this exact option is missing from native compile commands.
 - CMake fetches the pinned source on the development PC/CI build. This does not add INTERNET permission to Friday and is not an app runtime download.
 
 ## Import and privacy
 
-1. Download each exact GGUF file from the linked model repository to the phone or transfer it to the phone.
-2. Open Friday and tap the corresponding Import button.
+1. Download the selected exact GGUF file to the phone or transfer it to the phone.
+2. Open Friday and tap the matching Import button.
 3. Select the GGUF file using Android's system file picker.
-4. Friday copies it into its private app storage and verifies the exact SHA-256 before enabling the benchmark.
-5. The model files are not bundled in the APK, committed to Git, or downloaded by Friday. No shared-storage permission or Android INTERNET permission is requested.
+4. Friday copies it into private app storage and verifies the exact SHA-256 before accepting it.
+5. The model is not bundled in the APK, committed to Git, or downloaded by Friday. No shared-storage permission or Android INTERNET permission is requested.
 
-The two files total about 1.2 GB. Importing copies them into app-private storage, so allow about 2.5 GB free while the original Downloads copies and private copies coexist. You may delete the original Downloads copies after both imports are verified.
+The three candidate files total about 2.5 GB if all are imported. Importing creates a private copy, so keep additional free space for the selected file while the original Downloads copy still exists. You may delete an original Downloads copy after Friday confirms its import.
 
 ## Fixed benchmark settings
 
-- CPU only; test 2, 4 and 6 inference threads.
+- Select exactly one imported candidate in the app.
+- CPU only; exactly 2 inference threads.
 - Context size: 1,024 tokens.
-- Greedy sampling (temperature-free deterministic selection).
-- One warm-up prompt per model/thread setting, excluded from the five measured runs.
-- Five measured runs per model/thread setting, rotating English, Hindi and Hinglish prompts.
+- Greedy sampling.
+- One warm-up prompt, excluded from the five measured runs.
+- Five measured runs, rotating English/Hindi/Hinglish prompts.
 - Maximum generated output: 64 tokens per measured run.
-- Report the median TTFT and median generation tokens/sec from each set of five runs, plus all raw samples.
-- Model-first order alternates by thread group: Qwen first at 2 threads, MiniCPM5 first at 4 threads, Qwen first at 6 threads.
-- Models are loaded sequentially; both are never resident in the engine at the same time.
+- Report median TTFT and median generation tokens/sec from successful measured runs, plus raw samples.
+- Blank replies are FAILED, include sampled token IDs and are excluded from speed medians. If every measured reply is blank, the report shows FAILED and no 0.00 tokens/sec statistic.
+- The selected model is loaded alone; other model files are not loaded into memory.
 - The app displays progress, elapsed time and a Cancel button. Cancellation is checked during native token generation.
-- The screen stays awake and orientation is locked during model import and the benchmark. The app handles configuration changes without activity recreation.
+- The screen stays awake and orientation is locked during model import and benchmark. The app handles configuration changes without activity recreation.
 - A Copy report button copies the complete report to the Android clipboard.
 
-The app reports load/context setup time, median and raw TTFT/generation speed, prompt/output token counts, sampled process PSS, sampled Android thermal status and response snippets for quality review. A separate one-off text prompt/reply control lets the owner test either imported model; it loads and unloads that model for each request. JNI passes prompts and generated model text as UTF-8 byte arrays; Kotlin decodes them and discards an incomplete trailing code point if generation stops mid-character.
+The report includes load/context setup time, TTFT, generation tokens/sec for successful replies, prompt/output token counts, sampled output token IDs, sampled process PSS, sampled Android thermal status and response snippets. A separate one-off typed prompt/reply control can test any imported candidate; it uses 2 threads and the same model-specific prompt and stop-token settings.
 
-TTFT includes prompt tokenization and prompt evaluation. Generation tokens/sec excludes the first-token TTFT interval. PSS is sampled after model load and after each prompt; it is not a continuous peak-memory measurement. Android thermal status is sampled at load and after prompts; it is a severity category, not a temperature reading.
+TTFT includes prompt tokenization and prompt evaluation. Generation tokens/sec excludes the first-token TTFT interval. PSS is sampled after model load and after prompts; it is not a continuous peak-memory measurement. Android thermal status is sampled as a severity category, not a temperature reading.
 
 ## Redmi Note 14 5G test procedure
 
-### Download the exact model files
-
-Download each file directly on the phone using the links below. These are the exact files whose SHA-256 values Friday checks during import.
-
-- [Qwen3.5-0.8B Q4_K_M — 528 MB](https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf)
-- [MiniCPM5-1B Q4_K_M — 688 MB](https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/resolve/main/MiniCPM5-1B-Q4_K_M.gguf)
-
-### Install and run
-
 1. Open PR #6 on GitHub, select **Checks**, open the latest green Android CI run, and download the **Friday-debug-apk** artifact.
 2. Extract the ZIP on your PC, transfer `app-debug.apk` to the Redmi using normal USB File Transfer, and install it from the phone's Files app. No USB debugging or ADB is needed.
-3. On the Redmi, open the two direct model links above in the browser and download both GGUF files. Keep the original files in Downloads until Friday confirms each import.
-4. Open Friday. Tap **Import Qwen3.5 Q4_K_M**, choose `Qwen3.5-0.8B-Q4_K_M.gguf` in Android's file picker, and wait for the SHA-256 verification message.
-5. Tap **Import MiniCPM5 Q4_K_M**, choose `MiniCPM5-1B-Q4_K_M.gguf`, and wait for verification.
-6. Keep the phone unplugged, close heavy apps and let the phone cool before testing. Tap **Run benchmark (2 / 4 / 6 threads)**.
-7. Friday keeps the screen awake and locks orientation while it runs. Watch the progress bar and elapsed time. **Cancel benchmark** requests cancellation at the next native token boundary.
-8. When the run finishes, tap **Copy report** and paste the report into the project chat. It includes five measured runs and medians for each model at 2, 4 and 6 threads.
-9. Review English, Hindi and Hinglish outputs, plus TTFT, generation speed, load time, PSS and thermal status. If you repeat the run, allow the phone to cool first.
-10. Use **Try a text prompt** to compare both models on the same Hindi and emoji prompt if desired. Check flashlight and Clock timer commands still work.
+3. Download only the candidate you want to test from its direct link above. Keep the original file in Downloads until Friday confirms the import.
+4. Open Friday, tap the matching Import button, choose the exact GGUF filename in Android's file picker, and wait for the SHA-256 verification message.
+5. Select that same model in the single-model benchmark selector and tap **Run selected model benchmark (2 threads)**.
+6. Keep the phone unplugged, close heavy apps and let the phone cool before testing. Friday keeps the screen awake and locks orientation while it runs.
+7. Watch progress and elapsed time. **Cancel benchmark** requests cancellation at the next native token boundary.
+8. When the run finishes, tap **Copy report** and paste the report into the project chat.
+9. Review response quality as well as TTFT, generation speed, PSS and thermal status. Repeat only after allowing the phone to cool.
+10. The separate **Try a text prompt** controls can test one imported model without running the five-prompt benchmark.
 
-CI verifies compilation, unit tests and the emitted ARM compiler flags. It cannot prove handset runtime feature availability, real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.
+CI verifies compilation, unit tests and emitted ARM compiler flags. It cannot prove handset runtime feature availability, real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.
