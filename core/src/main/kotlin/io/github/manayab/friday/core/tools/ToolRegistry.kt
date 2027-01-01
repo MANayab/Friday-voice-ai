@@ -1,54 +1,74 @@
 package io.github.manayab.friday.core.tools
 
-/**
- * Stores and dispatches Friday tools without depending on Android APIs.
- *
- * Registration is explicit: adding a tool never executes it. The registry
- * preserves registration order and rejects invalid or duplicate identifiers.
- */
-class ToolRegistry {
+/** Validates, authorizes, then dispatches tool calls in that exact order. */
+class ToolRegistry(
+    private val authGate: AuthGate = AuthGate.DenyPinByDefault
+) {
     private val lock = Any()
-    private val tools = linkedMapOf<String, FridayTool>()
+    private val tools = linkedMapOf<String, Tool>()
 
-    /** Registers a tool, failing fast if its metadata is invalid or duplicated. */
-    fun register(tool: FridayTool) {
-        require(VALID_ID.matches(tool.id)) {
-            "Tool id must be lowercase dot-separated words: ${tool.id}"
-        }
-        require(tool.description.isNotBlank()) {
-            "Tool description must not be blank: ${tool.id}"
-        }
-
+    fun register(tool: Tool) {
+        val name = tool.spec.name
         synchronized(lock) {
-            check(tool.id !in tools) { "Tool already registered: ${tool.id}" }
-            tools[tool.id] = tool
+            check(name !in tools) { "Tool already registered: $name" }
+            tools[name] = tool
         }
     }
 
-    /** Returns the registered tool for [id], or null when it is not registered. */
-    fun find(id: String): FridayTool? = synchronized(lock) {
-        tools[id]
+    fun find(name: String): Tool? = synchronized(lock) { tools[name] }
+    fun all(): List<Tool> = synchronized(lock) { tools.values.toList() }
+
+    /** Converts authorization/tool exceptions into Error results; it does not throw. */
+    fun execute(call: ToolCall): ToolResult {
+        val tool = find(call.toolName)
+            ?: return ToolResult.Error("Unknown tool: ${call.toolName}")
+        val spec = tool.spec
+
+        validate(call, spec)?.let { return ToolResult.Error(it) }
+
+        val authorized = try {
+            authGate.mayRun(call, spec)
+        } catch (exception: Throwable) {
+            return ToolResult.Error(
+                "Authorization check failed: ${exception.message ?: exception::class.simpleName}"
+            )
+        }
+
+        if (!authorized) {
+            return ToolResult.Denied(
+                if (spec.requiresPin) "A verified PIN session is required."
+                else "The action is not authorized."
+            )
+        }
+
+        return try {
+            tool.execute(call)
+        } catch (exception: Throwable) {
+            ToolResult.Error("Tool execution failed: ${exception.message ?: exception::class.simpleName}")
+        }
     }
 
-    /** Returns a snapshot of registered tools in registration order. */
-    fun all(): List<FridayTool> = synchronized(lock) {
-        tools.values.toList()
-    }
+    private fun validate(call: ToolCall, spec: ToolSpec): String? {
+        val params = spec.params.associateBy { it.name }
+        val unexpected = call.arguments.keys - params.keys
+        if (unexpected.isNotEmpty()) {
+            return "Unexpected parameter(s): ${unexpected.sorted().joinToString(", ")}"
+        }
 
-    /**
-     * Dispatches to a registered tool. Unknown identifiers return a failure;
-     * tool execution itself happens outside the registry lock.
-     */
-    fun execute(
-        id: String,
-        arguments: Map<String, String> = emptyMap()
-    ): ToolResult {
-        val tool = find(id)
-            ?: return ToolResult.Failure("Unknown tool: $id")
-        return tool.execute(arguments)
-    }
-
-    private companion object {
-        val VALID_ID = Regex("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9]*)*")
+        for (param in spec.params) {
+            val value = call.arguments[param.name]
+            if (value == null) {
+                if (param.required) return "Missing required parameter: ${param.name}"
+                continue
+            }
+            if (!param.type.accepts(value)) {
+                return "Parameter '${param.name}' must be ${param.type}."
+            }
+            val allowed = param.allowedValues
+            if (allowed != null && value !in allowed) {
+                return "Parameter '${param.name}' has a disallowed value."
+            }
+        }
+        return null
     }
 }
