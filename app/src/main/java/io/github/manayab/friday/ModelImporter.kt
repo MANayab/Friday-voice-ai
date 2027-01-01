@@ -27,6 +27,12 @@ enum class BenchmarkModel(
         fileName = "minicpm5-1b-q4_k_m.gguf",
         expectedSha256 = "81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa",
         filePageSizeLabel = "688 MB shown on OpenBMB Hugging Face file page; exact bytes not exposed"
+    ),
+    QWEN35_2B(
+        displayName = "Qwen3.5-2B Q4_K_M",
+        fileName = "Qwen3.5-2B-Q4_K_M.gguf",
+        expectedSha256 = "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+        filePageSizeLabel = "1.28 GB shown on Unsloth Hugging Face file page; exact bytes not exposed"
     )
 }
 
