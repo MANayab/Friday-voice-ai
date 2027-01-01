@@ -122,7 +122,10 @@ M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that t
 - Display the transcript for owner review only. Do not send it to FridayCommandRouter, ToolRegistry or the LLM in this round.
 - No wake word, always-listening, background microphone service, VAD, speaker verification, streaming transcription, audio persistence, cloud fallback or model auto-download.
 - Core tests verify explicit language-to-model mapping. GitHub CI can verify compilation and unit tests, but cannot verify audio quality, model compatibility, or runtime/memory performance on the Redmi Note 14 5G. Those require owner device testing.
-- Status: implementation is proposed in draft PR; model import and all three language paths still require handset acceptance.
+- Owner-reported Redmi Note 14 5G device acceptance: English + Hindi model import succeeded; English and Hindi transcription produced correct results; the separate Hinglish model imported and transcribed successfully; and all three recognition paths continued working with Airplane mode enabled.
+- The owner used different Hinglish sentences between connected and Airplane-mode attempts. This does not establish that Airplane mode improves recognition accuracy; a controlled comparison with identical audio is still needed before making any comparative accuracy claim.
+- GitHub Actions Run #61 (`53158995182`) completed successfully for implementation head `5bd9f4b8043ca7bd1e64e3415d7445bc69e37b01`. This verifies the CI build/tests, not handset performance. No controlled latency, memory or accuracy benchmark has been recorded for STT.
+- Status: device testing is owner-reported as passed; PR #9 is being prepared for review and remains unmerged. No STT-to-command integration is included.
 
 ## M1 technical baseline
 
