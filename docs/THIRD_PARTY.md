@@ -41,10 +41,11 @@ GitHub Actions are used by the repository's CI workflow. They are build infrastr
 | CMake | `3.22.1` | BSD-3-Clause | PC build tool; not bundled as app code |
 | Qwen3.5-0.8B Q4_K_M GGUF | LM Studio Community conversion of post-trained `Qwen/Qwen3.5-0.8B`; 528 MB; SHA-256 `f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
 | MiniCPM5-1B Q4_K_M GGUF | Official OpenBMB `openbmb/MiniCPM5-1B-GGUF`; 688 MB; SHA-256 `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
+| Qwen3.5-2B Q4_K_M GGUF | Unsloth conversion of `Qwen/Qwen3.5-2B`; 1.28 GB; SHA-256 `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
 
 Model files are not stored in Git or included in the APK. The app verifies the exact SHA-256 before accepting an imported file and stores it in app-private storage. The Qwen GGUF is a community conversion; its source model is the post-trained Qwen3.5-0.8B checkpoint, not Qwen3.5-0.8B-Base. The official ggml-org GGUF repository currently lists Q4_0 rather than the required Q4_K_M, so the app's Q4_K_M benchmark uses the LM Studio Community conversion. MiniCPM5 is the final post-trained checkpoint, not the Base or SFT-only checkpoint.
 
-Both GGUF chat templates use the same explicit no-thinking assistant prefix: `<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n`. Qwen's template emits an empty think block in its non-thinking branch; MiniCPM5's official OpenBMB template emits the same when `enable_thinking=False`. Both models are tested at Q4_K_M with identical benchmark settings.
+Prompt framing is model-specific. Qwen3.5 uses its non-thinking empty-think assistant prefix and the explicit `<|im_end|>` stop marker. MiniCPM5's OpenBMB tokenizer configuration sets `add_bos_token=false`, so Friday now prepends `<s>` explicitly; its documented basic ChatML template has no empty think block and uses `<|im_end|>` and `</s>` as stop markers. Friday also checks llama.cpp's configured EOG tokens. Blank decoded replies are reported as FAILED with sampled token IDs, not as zero-speed results. The three candidates are selected and benchmarked one at a time at two CPU threads.
 
 ### ARM CPU target details
 
@@ -62,6 +63,6 @@ Model weights and training-data terms are reviewed separately from source-code l
 
 - Prefer Apache-2.0-compatible components for application/runtime integrations.
 - JUnit 4.13.2 (EPL-1.0) is approved for tests only.
-- Do not add a dependency, model, dataset or bundled asset without an explicit license review and owner approval. The owner has approved the exact native toolchain and two optional user-imported model files recorded above.
+- Do not add a dependency, model, dataset or bundled asset without an explicit license review and owner approval. The owner has approved the exact native toolchain and three optional user-imported model files recorded above.
 - Keep required license and attribution notices with the distributed application when applicable.
 - Recheck this inventory whenever dependency versions or bundled assets change.
