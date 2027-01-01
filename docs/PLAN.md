@@ -47,7 +47,7 @@ These are planned integrations, not claims that the components are already imple
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M1 | Text core loop foundation | In progress — Module 2 command router and device tools under review |
+| M1 | Text core loop foundation | In progress — Module 3 native LLM engine and in-app benchmark under review |
 | M2 | Text-to-speech | Planned |
 | M3 | Speech-to-text | Planned |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
@@ -79,9 +79,21 @@ These are planned integrations, not claims that the components are already imple
 - A timer handed to the Clock app is expected to continue independently of Friday's process, subject to the receiving Clock app and device behavior. This must be checked on the target Redmi device.
 - A minimal Compose text input and result line provide a manual test surface. No LLM, microphone, speech recognition, wake word, foreground service or custom countdown service is included.
 - Timer durations are passed as Long seconds and limited to 1 second through 24 hours, matching the documented Clock intent length range.
-- Status: implementation is under review in PR for branch m1/command-router; M1 remains in progress until the owner merges and main CI is verified.
+- Status: PR #5 was merged by the owner; main CI run #16 passed, and the owner reports the Redmi device test is complete.
 
-M1 Module 2 is not complete until the owner reviews and merges its PR and the resulting main CI succeeds. Do not begin the next module without the owner's explicit approval.
+### M1 — Module 3 (current): native text inference and benchmark harness
+
+- Integrate llama.cpp at exact commit `9965d267ddb48a24f3031691528c0a02b622bd99` (MIT), including its ggml CPU backend.
+- Build only `arm64-v8a`; CPU inference first, no GPU backend assumption for the Redmi Dimensity 7025 Ultra.
+- Pin Android NDK `27.2.12479018` and CMake `3.22.1`. The native library uses `-O3 -DNDEBUG` even in the debug APK; the Kotlin/UI build remains debuggable.
+- No model is bundled or downloaded by the app. The owner imports the verified Qwen3.5-0.8B and MiniCPM5-1B Q4_K_M files using Android's system file picker. Friday copies each into private app storage and verifies its SHA-256.
+- Compare both models sequentially with identical CPU thread count, context, greedy sampling, prompt set and output-token cap. Qwen3.5 uses its documented non-thinking default; MiniCPM5 receives its explicit no-think chat prefix.
+- The benchmark button reports model/context load time, TTFT, generation tokens/sec, prompt/output token counts, sampled process PSS and English/Hindi/Hinglish responses for quality review.
+- All LLM output is plain text. It is not parsed as tool calls and cannot dispatch ToolRegistry actions. Existing deterministic router and device tools remain separate.
+- Android app manifest must not declare `android.permission.INTERNET`. Initial PC Gradle/CMake configuration fetches the pinned llama.cpp source from GitHub; that build-time PC connection is not app runtime network access.
+- No microphone, STT, TTS, wake word, background service, cloud API, model auto-download or model selection decision is included. Actual speed/quality measurements must be run by the owner on the Redmi; CI only verifies compilation and tests.
+
+M1 Module 3 remains under owner review until the draft PR CI is green and the owner completes the Redmi test. Do not start Module 4 or M2 until explicitly approved.
 
 ## M1 technical baseline
 
