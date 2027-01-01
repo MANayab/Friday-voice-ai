@@ -44,7 +44,7 @@ GitHub Actions are used by the repository's CI workflow. They are build infrastr
 
 Model files are not stored in Git or included in the APK. The app verifies the exact SHA-256 before accepting an imported file and stores it in app-private storage. The Qwen GGUF is a community conversion; its source model is the post-trained Qwen3.5-0.8B checkpoint, not Qwen3.5-0.8B-Base. The official ggml-org GGUF repository currently lists Q4_0 rather than the required Q4_K_M, so the app's Q4_K_M benchmark uses the LM Studio Community conversion. MiniCPM5 is the final post-trained checkpoint, not the Base or SFT-only checkpoint.
 
-MiniCPM5's chat template supports explicit no-thinking mode. The app uses the documented no-think assistant prefix. Qwen3.5-0.8B defaults to non-thinking mode; the app uses that default. Both models are tested at Q4_K_M with identical benchmark settings.
+Both GGUF chat templates use the same explicit no-thinking assistant prefix: `<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n`. Qwen's template emits an empty think block in its non-thinking branch; MiniCPM5's official OpenBMB template emits the same when `enable_thinking=False`. Both models are tested at Q4_K_M with identical benchmark settings.
 
 ### ARM CPU target details
 

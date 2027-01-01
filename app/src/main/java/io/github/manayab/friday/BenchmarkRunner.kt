@@ -96,6 +96,7 @@ class BenchmarkRunner(
                 }
 
                 val samples = mutableListOf<MeasuredSample>()
+                var warmupCompleted = false
                 try {
                     if (shouldCancel()) throw CancellationException("Cancelled by owner.")
                     progress("Warming up ${model.displayName} · $threads threads…")
@@ -106,6 +107,7 @@ class BenchmarkRunner(
                     peakPss = max(peakPss, sampleProcessPssKb())
                     peakThermal = max(peakThermal, sampleThermalStatus())
                     stepDone("Warm-up complete · ${model.displayName} · $threads threads")
+                    warmupCompleted = true
 
                     for (runIndex in 0 until MEASURED_RUNS) {
                         if (shouldCancel()) throw CancellationException("Cancelled by owner.")
@@ -146,7 +148,7 @@ class BenchmarkRunner(
                 } catch (exception: Exception) {
                     report.appendLine("${model.displayName} ($threads threads): INFERENCE FAILED — ${exception.message ?: "unknown error"}")
                     report.appendLine()
-                    completedSteps += (MEASURED_RUNS - samples.size)
+                    completedSteps += (if (warmupCompleted) 0 else 1) + (MEASURED_RUNS - samples.size)
                     onProgress("Inference failed for ${model.displayName}", completedSteps, totalSteps)
                 } finally {
                     engine.unloadModel()
