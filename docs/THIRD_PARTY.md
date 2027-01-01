@@ -1,6 +1,6 @@
 # Third-Party Components and Licenses
 
-This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Initial speech output uses Android's platform TextToSpeech API and device-provided voice data; sherpa-onnx voice input components remain excluded.
+This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Speech output uses Android's platform TextToSpeech API and device-provided voice data. The separate Hinglish experiment uses Android's platform ICU Transliterator API when the device exposes the requested transform; no ICU library or voice asset is bundled. sherpa-onnx voice input components remain excluded.
 
 ## Application and test dependencies
 
