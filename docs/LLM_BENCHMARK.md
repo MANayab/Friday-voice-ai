@@ -53,7 +53,7 @@ The owner supplied the following on-device results. These are measurements from 
 
 | Model | Threads | Successful measured runs | Median TTFT | Median generation speed | Memory / PSS | Owner quality notes |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
-| Qwen3.5-0.8B Q4_K_M | 2 | Earlier test report; exact run count not retained here | 488 ms | 15.2 tokens/sec | Not reported | Hindi quality poor. Kept as the selectable fast alternative. |
+| Qwen3.5-0.8B Q4_K_M | 2 | Earlier test report; exact run count not retained here | 488 ms | 15.2 tokens/sec | Not reported | Hindi quality poor; English/Hinglish quality was not recorded. Kept as the selectable fast alternative. |
 | MiniCPM5-1B Q4_K_M | 2 | 0/15 nonblank replies in the earlier device test | Not meaningful | Not meaningful | Not reported | Blank output in all 15 measured runs before the explicit-BOS prompt correction. Retired from the recommended shortlist; no post-fix Redmi result is claimed. |
 | Qwen3.5-2B Q4_K_M | 2 | 5/5; 0 failed | 1,187.70 ms | 6.69 tokens/sec | Baseline 94.12 MB; sampled peak 2,651.40 MB; sampled delta 2,557.28 MB | Supplied English, Hindi and Hinglish samples were coherent/readable. Displayed samples were truncated by the 64-token output cap, so this is a limited sample review, not a comprehensive language-quality evaluation. |
 
