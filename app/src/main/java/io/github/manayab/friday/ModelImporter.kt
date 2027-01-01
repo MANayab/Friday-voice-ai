@@ -20,13 +20,13 @@ enum class BenchmarkModel(
         displayName = "Qwen3.5-0.8B Q4_K_M",
         fileName = "qwen3.5-0.8b-q4_k_m.gguf",
         expectedSha256 = "f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec",
-        publisherSizeLabel = "528 MB shown on Hugging Face file page; exact bytes not exposed"
+        filePageSizeLabel = "528 MB shown on Hugging Face file page; exact bytes not exposed"
     ),
     MINICPM5(
         displayName = "MiniCPM5-1B Q4_K_M",
         fileName = "minicpm5-1b-q4_k_m.gguf",
         expectedSha256 = "81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa",
-        publisherSizeLabel = "688 MB shown on OpenBMB Hugging Face file page; exact bytes not exposed"
+        filePageSizeLabel = "688 MB shown on OpenBMB Hugging Face file page; exact bytes not exposed"
     )
 }
 
@@ -100,7 +100,7 @@ class ModelImporter(context: Context) {
                     "Selected file is not GGUF.\n" +
                         "Selected filename: ${sourceMetadata.displayName}\n" +
                         "Actual size: ${copied} bytes\n" +
-                        "Expected size: ${model.publisherSizeLabel}\n" +
+                        "Expected size: ${model.filePageSizeLabel}\n" +
                         "Actual SHA-256: $actualHash\n" +
                         "Expected SHA-256: ${model.expectedSha256}"
                 )
@@ -113,7 +113,7 @@ class ModelImporter(context: Context) {
                     appendLine("Selected filename: ${sourceMetadata.displayName}")
                     appendLine("Actual size: ${copied} bytes")
                     appendLine("Picker-reported size: ${if (expectedSize >= 0L) "$expectedSize bytes" else "unavailable"}")
-                    appendLine("Expected file-page size: ${model.publisherSizeLabel}")
+                    appendLine("Expected file-page size: ${model.filePageSizeLabel}")
                     appendLine("Actual SHA-256: $actualHash")
                     appendLine("Expected SHA-256: ${model.expectedSha256}")
                     appendLine("Verification remains mandatory. This file was not imported.")
