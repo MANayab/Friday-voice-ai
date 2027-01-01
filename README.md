@@ -1,6 +1,6 @@
 # Friday-voice-ai
 
-> **Project status — M1 is complete; M2 device acceptance remains in progress; M3 Round 1 is ready for review.** The owner reports successful Redmi testing of English, Hindi and Hinglish offline speech recognition, including operation in Airplane mode. M3 uses sherpa-onnx v2.0.4; the owner imports the model files and Friday does not download models or use cloud recognition.
+> **Project status — M1 is complete; M2 device acceptance remains in progress; M3 Round 1 is merged and its main-branch CI is green.** The owner reports successful Redmi testing of English, Hindi and Hinglish offline speech recognition, including operation in Airplane mode. M3 uses sherpa-onnx v2.0.4; the owner imports the model files and Friday does not download models or use cloud recognition.
 
 Your personal Android voice assistant project, designed around owner verification, a code word and a PIN. Screen-off use is limited because many actions need the phone to be unlocked. Android first, then iOS and Windows.
 
