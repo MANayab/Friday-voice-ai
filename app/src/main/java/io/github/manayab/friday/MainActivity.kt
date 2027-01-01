@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
     private var qwenImported by mutableStateOf(false)
     private var miniCpmImported by mutableStateOf(false)
     private var qwen2Imported by mutableStateOf(false)
-    private var selectedBenchmarkModel by mutableStateOf(BenchmarkModel.QWEN35)
+    private var selectedBenchmarkModel by mutableStateOf(BenchmarkModel.QWEN35_2B)
 
     private lateinit var modelPicker: ActivityResultLauncher<Array<String>>
     private lateinit var modelImporter: ModelImporter
