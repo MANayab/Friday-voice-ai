@@ -3,6 +3,7 @@
 #include <llama.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <mutex>
@@ -16,6 +17,7 @@ llama_model * g_model = nullptr;
 llama_context * g_context = nullptr;
 const llama_vocab * g_vocab = nullptr;
 bool g_backend_initialized = false;
+std::atomic<bool> g_cancel_requested{false};
 
 void release_engine() {
     if (g_context != nullptr) {
@@ -41,16 +43,28 @@ jobjectArray generation_result(
     const std::string & prompt_tokens,
     const std::string & output_tokens
 ) {
-    jclass string_class = env->FindClass("java/lang/String");
-    if (string_class == nullptr) return nullptr;
-    jobjectArray result = env->NewObjectArray(5, string_class, nullptr);
+    jclass object_class = env->FindClass("java/lang/Object");
+    if (object_class == nullptr) return nullptr;
+    jobjectArray result = env->NewObjectArray(5, object_class, nullptr);
     if (result == nullptr) return nullptr;
 
-    const std::string values[5] = { text, ttft_ms, generation_tps, prompt_tokens, output_tokens };
-    for (jsize i = 0; i < 5; ++i) {
-        jstring value = to_java_string(env, values[i]);
+    // Model output is UTF-8 bytes, never modified-UTF-8 JNI strings.
+    jbyteArray output_bytes = env->NewByteArray(static_cast<jsize>(text.size()));
+    if (output_bytes == nullptr) return nullptr;
+    if (!text.empty()) {
+        env->SetByteArrayRegion(
+            output_bytes, 0, static_cast<jsize>(text.size()),
+            reinterpret_cast<const jbyte *>(text.data())
+        );
+    }
+    env->SetObjectArrayElement(result, 0, output_bytes);
+    env->DeleteLocalRef(output_bytes);
+
+    const std::string metrics[4] = { ttft_ms, generation_tps, prompt_tokens, output_tokens };
+    for (jsize i = 0; i < 4; ++i) {
+        jstring value = to_java_string(env, metrics[i]);
         if (value == nullptr) return nullptr;
-        env->SetObjectArrayElement(result, i, value);
+        env->SetObjectArrayElement(result, i + 1, value);
         env->DeleteLocalRef(value);
     }
     return result;
@@ -135,17 +149,23 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeLoadModel(
 
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
-    JNIEnv * env, jobject, jstring prompt, jint max_new_tokens
+    JNIEnv * env, jobject, jbyteArray prompt, jint max_new_tokens
 ) {
-    const char * prompt_text = env->GetStringUTFChars(prompt, nullptr);
-    if (prompt_text == nullptr) return generation_error(env, "Could not read prompt text.");
-    const std::string prompt_copy(prompt_text);
-    env->ReleaseStringUTFChars(prompt, prompt_text);
+    if (prompt == nullptr) return generation_error(env, "Prompt bytes are missing.");
+    const jsize prompt_length = env->GetArrayLength(prompt);
+    std::string prompt_copy(static_cast<size_t>(prompt_length), '\0');
+    if (prompt_length > 0) {
+        env->GetByteArrayRegion(prompt, 0, prompt_length,
+            reinterpret_cast<jbyte *>(prompt_copy.data()));
+        if (env->ExceptionCheck()) return generation_error(env, "Could not read UTF-8 prompt bytes.");
+    }
 
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_model == nullptr || g_context == nullptr || g_vocab == nullptr) {
         return generation_error(env, "No model is loaded.");
     }
+
+    if (g_cancel_requested.load()) return generation_error(env, "Generation cancelled.");
 
     // Each request is independent; clear the model's KV/recurrent state first.
     llama_memory_clear(llama_get_memory(g_context), true);
@@ -178,6 +198,11 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
             llama_batch_ext_free(batch);
             return generation_error(env, "Could not add a prompt token to the inference batch.");
         }
+    }
+
+    if (g_cancel_requested.load()) {
+        llama_batch_ext_free(batch);
+        return generation_error(env, "Generation cancelled.");
     }
 
     const int32_t decode_status = llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch);
@@ -213,6 +238,11 @@ Java_io_github_manayab_friday_FridayLlamaNative_nativeGenerate(
     }
 
     for (int32_t index = 1; index < output_limit; ++index) {
+        if (g_cancel_requested.load()) {
+            llama_sampler_free(sampler);
+            llama_batch_ext_free(batch);
+            return generation_error(env, "Generation cancelled.");
+        }
         if (llama_vocab_is_eog(g_vocab, current_token)) break;
 
         llama_batch_ext_clear(batch);
@@ -261,4 +291,11 @@ extern "C" JNIEXPORT void JNICALL
 Java_io_github_manayab_friday_FridayLlamaNative_nativeUnloadModel(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(g_mutex);
     release_engine();
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_manayab_friday_FridayLlamaNative_nativeSetCancellation(
+    JNIEnv *, jobject, jboolean cancelled
+) {
+    g_cancel_requested.store(cancelled == JNI_TRUE);
 }

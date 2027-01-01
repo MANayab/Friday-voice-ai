@@ -46,6 +46,10 @@ Model files are not stored in Git or included in the APK. The app verifies the e
 
 MiniCPM5's chat template supports explicit no-thinking mode. The app uses the documented no-think assistant prefix. Qwen3.5-0.8B defaults to non-thinking mode; the app uses that default. Both models are tested at Q4_K_M with identical benchmark settings.
 
+### ARM CPU target details
+
+The pinned llama.cpp commit `9965d267ddb48a24f3031691528c0a02b622bd99` reads `GGML_CPU_ARM_ARCH` in `ggml/src/ggml-cpu/CMakeLists.txt` and appends `-march=${GGML_CPU_ARM_ARCH}` to ARM CPU backend compile flags. Friday sets it to `armv8.2-a+dotprod+fp16`. GitHub Actions checks the generated `compile_commands.json` and fails unless the exact `-march=armv8.2-a+dotprod+fp16` flag is present. The target CPU family includes Cortex-A78 and Cortex-A55 cores; Arm documents dot-product instruction support on those core designs. Real-device runtime stability still needs confirmation on the Redmi handset.
+
 ## Planned but not included in this module
 
 - sherpa-onnx and any wake-word, VAD, speaker-verification or STT model.

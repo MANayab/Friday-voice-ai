@@ -63,7 +63,11 @@ jobs:
           fi
           grep -q -- '-O3' "$compile_db"
           grep -q -- '-DNDEBUG' "$compile_db"
-          echo "Verified -O3 and -DNDEBUG in native Debug compile commands."
+          if ! grep -Fq -- '-march=armv8.2-a+dotprod+fp16' "$compile_db"; then
+            echo "Expected ARMv8.2 dotprod+fp16 target is missing from native compile commands"
+            exit 1
+          fi
+          echo "Verified -O3, -DNDEBUG and -march=armv8.2-a+dotprod+fp16 in native compile commands."
 
       - name: Upload core test reports
         if: always()

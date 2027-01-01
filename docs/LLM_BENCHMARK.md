@@ -22,11 +22,28 @@ Sources:
 
 The Qwen GGUF is a conversion published by LM Studio Community, with Qwen/Qwen3.5-0.8B as its source model. The upstream model tree distinguishes this post-trained checkpoint from Qwen3.5-0.8B-Base. The official ggml-org GGUF repository lists Q4_0, not Q4_K_M, so the benchmark uses the community Q4_K_M conversion. MiniCPM5's official repository identifies the selected file as the final post-trained GGUF; it is not the Base or SFT-only model.
 
-## Thinking mode
+## Embedded chat-template verification and thinking mode
 
-- Qwen3.5-0.8B runs in its documented non-thinking default mode.
-- MiniCPM5's documented chat template supports enable_thinking=false; Friday formats the assistant prefix with an explicitly closed empty think block.
-- The benchmark uses deterministic greedy sampling for both models.
+Both selected GGUF chat templates use the same assistant generation prefix when thinking is disabled. The relevant template output is:
+
+```text
+<|im_start|>assistant
+<think>
+
+</think>
+
+```
+
+- Qwen3.5's tokenizer chat template emits that empty block in its non-thinking branch; its template checks whether `enable_thinking` is explicitly true, otherwise it emits the closed empty block. Qwen3.5-0.8B is documented as non-thinking by default.
+- MiniCPM5-1B's official OpenBMB GGUF documentation says `enable_thinking=False` prefills the same empty think block and lets the model answer directly.
+- Friday now formats both models with the exact prefix above. It does not omit Qwen's think markers.
+- The benchmark uses deterministic greedy sampling for both models. This makes decoding repeatable; it does not reproduce each model publisher's recommended sampling temperatures.
+
+Template references:
+- Qwen tokenizer template: https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/95ab6d408b035a1ca532ca6ec09f21071fbf4b22/chat_template.jinja
+- Qwen3.5-0.8B model card: https://huggingface.co/Qwen/Qwen3.5-0.8B
+- Official OpenBMB MiniCPM5 GGUF README: https://huggingface.co/openbmb/MiniCPM5-1B-GGUF/blob/075694439cc4b49f0fdf565c7e99e72d8ef29379/README.md
+
 
 ## Native build
 
@@ -52,15 +69,20 @@ The two files total about 1.2 GB. Importing copies them into app-private storage
 
 ## Fixed benchmark settings
 
-- CPU only; 4 inference threads.
+- CPU only; test 2, 4 and 6 inference threads.
 - Context size: 1,024 tokens.
 - Greedy sampling (temperature-free deterministic selection).
-- One warm-up prompt per model, excluded from averages.
-- Three measured prompts per model: English, Hindi and Hinglish.
-- Maximum generated output: 64 tokens per measured prompt.
+- One warm-up prompt per model/thread setting, excluded from the five measured runs.
+- Five measured runs per model/thread setting, rotating English, Hindi and Hinglish prompts.
+- Maximum generated output: 64 tokens per measured run.
+- Report the median TTFT and median generation tokens/sec from each set of five runs, plus all raw samples.
+- Model-first order alternates by thread group: Qwen first at 2 threads, MiniCPM5 first at 4 threads, Qwen first at 6 threads.
 - Models are loaded sequentially; both are never resident in the engine at the same time.
+- The app displays progress, elapsed time and a Cancel button. Cancellation is checked during native token generation.
+- The screen stays awake and orientation is locked during model import and the benchmark. The app handles configuration changes without activity recreation.
+- A Copy report button copies the complete report to the Android clipboard.
 
-The app reports model load plus context setup time, average time to first token (TTFT), average generation tokens/sec, prompt/output token counts, sampled process PSS, sampled Android thermal status and response snippets for quality review. A separate one-off text prompt/reply control lets the owner test either imported model; it loads and unloads that model for each request.
+The app reports load/context setup time, median and raw TTFT/generation speed, prompt/output token counts, sampled process PSS, sampled Android thermal status and response snippets for quality review. A separate one-off text prompt/reply control lets the owner test either imported model; it loads and unloads that model for each request. JNI passes prompts and generated model text as UTF-8 byte arrays; Kotlin decodes them and discards an incomplete trailing code point if generation stops mid-character.
 
 TTFT includes prompt tokenization and prompt evaluation. Generation tokens/sec excludes the first-token TTFT interval. PSS is sampled after model load and after each prompt; it is not a continuous peak-memory measurement. Android thermal status is sampled at load and after prompts; it is a severity category, not a temperature reading.
 
@@ -74,4 +96,4 @@ TTFT includes prompt tokenization and prompt evaluation. Generation tokens/sec e
 6. Let the phone cool, then run the benchmark again. Compare repeat runs rather than relying on a single result.
 7. Use the one-off text prompt field to ask each model the same additional question if desired.\n8. Check that the existing flashlight and Clock timer commands still behave as before.
 
-CI proves compilation and core unit tests only. It cannot prove real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.
+CI proves compilation, the requested ARM target flags and core unit tests only. It cannot prove real-device speed, thermal stability, memory headroom or language quality. Do not select a model until the owner reviews the Redmi results.

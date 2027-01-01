@@ -7,13 +7,11 @@ internal class FridayLlamaNative {
         }
     }
 
-    external fun nativeLoadModel(
-        modelPath: String,
-        threadCount: Int,
-        contextSize: Int
-    ): String?
+    external fun nativeLoadModel(modelPath: String, threadCount: Int, contextSize: Int): String?
 
-    external fun nativeGenerate(prompt: String, maxNewTokens: Int): Array<String>
+    external fun nativeGenerate(promptUtf8: ByteArray, maxNewTokens: Int): Array<Any>
+
+    external fun nativeSetCancellation(cancelled: Boolean)
 
     external fun nativeUnloadModel()
 }
@@ -33,19 +31,31 @@ class FridayLlamaEngine {
         native.nativeLoadModel(modelPath, threads, contextSize)
 
     fun generate(prompt: String, maxNewTokens: Int): NativeGeneration {
-        val values = native.nativeGenerate(prompt, maxNewTokens)
-        if (values.isEmpty()) error("Native inference returned no result.")
-        if (values[0].startsWith("ERROR:")) error(values[0].removePrefix("ERROR:").trim())
+        val values = native.nativeGenerate(prompt.toByteArray(Charsets.UTF_8), maxNewTokens)
         if (values.size < 5) error("Native inference returned an incomplete result.")
+        val outputBytes = values[0] as? ByteArray
+            ?: error("Native inference returned invalid UTF-8 output bytes.")
+        val outputText = io.github.manayab.friday.core.llm.Utf8OutputDecoder.decode(outputBytes)
+        if (outputText.startsWith("ERROR:")) {
+            val message = outputText.removePrefix("ERROR:").trim()
+            if (message == "Generation cancelled.") {
+                throw java.util.concurrent.CancellationException(message)
+            }
+            error(message)
+        }
 
         return NativeGeneration(
-            text = values[0],
-            timeToFirstTokenMs = values[1].toDoubleOrNull() ?: 0.0,
-            generationTokensPerSecond = values[2].toDoubleOrNull() ?: 0.0,
-            promptTokens = values[3].toIntOrNull() ?: 0,
-            outputTokens = values[4].toIntOrNull() ?: 0
+            text = outputText,
+            timeToFirstTokenMs = (values[1] as? String)?.toDoubleOrNull() ?: 0.0,
+            generationTokensPerSecond = (values[2] as? String)?.toDoubleOrNull() ?: 0.0,
+            promptTokens = (values[3] as? String)?.toIntOrNull() ?: 0,
+            outputTokens = (values[4] as? String)?.toIntOrNull() ?: 0
         )
     }
+
+    fun cancelGeneration() = native.nativeSetCancellation(true)
+
+    fun resetCancellation() = native.nativeSetCancellation(false)
 
     fun unloadModel() = native.nativeUnloadModel()
 }

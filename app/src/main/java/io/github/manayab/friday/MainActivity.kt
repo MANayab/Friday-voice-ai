@@ -1,9 +1,16 @@
 package io.github.manayab.friday
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Bundle
 import android.os.Debug
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
@@ -16,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -38,6 +46,7 @@ import io.github.manayab.friday.core.tools.TimerTool
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
     private var resultMessage by mutableStateOf("Type a command, then tap Run.")
@@ -47,6 +56,9 @@ class MainActivity : ComponentActivity() {
     private var modelPromptStatus by mutableStateOf("Enter a prompt and choose which model to try.")
     private var modelPromptReply by mutableStateOf("")
     private var benchmarkBusy by mutableStateOf(false)
+    private var benchmarkRunning by mutableStateOf(false)
+    private var benchmarkProgress by mutableStateOf(0f)
+    private var benchmarkElapsedMs by mutableStateOf(0L)
     private var qwenImported by mutableStateOf(false)
     private var miniCpmImported by mutableStateOf(false)
 
@@ -54,7 +66,19 @@ class MainActivity : ComponentActivity() {
     private lateinit var modelImporter: ModelImporter
     private lateinit var llamaEngine: FridayLlamaEngine
     private var pendingImportModel: BenchmarkModel? = null
+    private var previousRequestedOrientation: Int? = null
+    private val cancelRequested = AtomicBoolean(false)
     private val worker = Executors.newSingleThreadExecutor()
+    private val elapsedHandler = Handler(Looper.getMainLooper())
+    private var benchmarkStartedAt = 0L
+    private val elapsedTicker = object : Runnable {
+        override fun run() {
+            if (benchmarkRunning) {
+                benchmarkElapsedMs = SystemClock.elapsedRealtime() - benchmarkStartedAt
+                elapsedHandler.postDelayed(this, 1_000L)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +96,7 @@ class MainActivity : ComponentActivity() {
             if (uri == null || selectedModel == null) {
                 benchmarkBusy = false
                 importStatus = "Model import cancelled."
+                endLongOperation()
             } else {
                 worker.execute {
                     try {
@@ -86,11 +111,13 @@ class MainActivity : ComponentActivity() {
                             if (selectedModel == BenchmarkModel.MINICPM5) miniCpmImported = true
                             importStatus = "Verified and imported ${selectedModel.displayName}."
                             benchmarkStatus = "Both model files are ready. Tap Run benchmark."
+                            endLongOperation()
                         }
                     } catch (exception: Exception) {
                         runOnUiThread {
                             benchmarkBusy = false
                             importStatus = "Import failed: ${exception.message ?: "unknown error"}"
+                            endLongOperation()
                         }
                     }
                 }
@@ -186,12 +213,34 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { startBenchmark() }
                         ) {
-                            Text(if (benchmarkBusy) "Benchmark running…" else "Run benchmark (both models)")
+                            Text(if (benchmarkRunning) "Benchmark running…" else "Run benchmark (2 / 4 / 6 threads)")
+                        }
+                        if (benchmarkRunning) {
+                            LinearProgressIndicator(
+                                progress = { benchmarkProgress },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                "${(benchmarkProgress * 100).toInt()}% · elapsed ${formatElapsed(benchmarkElapsedMs)}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Button(
+                                onClick = { cancelBenchmark() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Cancel benchmark")
+                            }
                         }
 
                         Text(importStatus, style = MaterialTheme.typography.bodySmall)
                         Text(benchmarkStatus, style = MaterialTheme.typography.bodyMedium)
                         if (benchmarkReport.isNotBlank()) {
+                            Button(
+                                onClick = { copyBenchmarkReport() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Copy report")
+                            }
                             Text(benchmarkReport, style = MaterialTheme.typography.bodySmall)
                         }
 
@@ -222,7 +271,7 @@ class MainActivity : ComponentActivity() {
                             Text(modelPromptReply, style = MaterialTheme.typography.bodyLarge)
                         }
                         Text(
-                            "Each one-off prompt loads one model, returns plain text and unloads it. " +
+                            "Each one-off prompt loads one model, returns UTF-8 text and unloads it. " +
                                 "LLM output is never routed to device tools.",
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -232,10 +281,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun beginLongOperation() {
+        if (previousRequestedOrientation == null) {
+            previousRequestedOrientation = requestedOrientation
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    private fun endLongOperation() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        previousRequestedOrientation?.let { requestedOrientation = it }
+        previousRequestedOrientation = null
+    }
+
     private fun requestModelImport(model: BenchmarkModel) {
         pendingImportModel = model
         benchmarkBusy = true
         importStatus = "Choose the exact ${model.displayName} GGUF file."
+        beginLongOperation()
         modelPicker.launch(arrayOf("*/*"))
     }
 
@@ -243,8 +307,16 @@ class MainActivity : ComponentActivity() {
         if (benchmarkBusy || !qwenImported || !miniCpmImported) return
 
         benchmarkBusy = true
+        benchmarkRunning = true
+        benchmarkProgress = 0f
+        benchmarkElapsedMs = 0L
+        benchmarkStartedAt = SystemClock.elapsedRealtime()
+        cancelRequested.set(false)
+        llamaEngine.resetCancellation()
         benchmarkReport = ""
         benchmarkStatus = "Starting on-device benchmark…"
+        beginLongOperation()
+        elapsedHandler.post(elapsedTicker)
 
         worker.execute {
             try {
@@ -261,8 +333,13 @@ class MainActivity : ComponentActivity() {
                         BenchmarkModel.QWEN35 to modelImporter.modelFile(BenchmarkModel.QWEN35),
                         BenchmarkModel.MINICPM5 to modelImporter.modelFile(BenchmarkModel.MINICPM5)
                     ),
-                    onProgress = { message ->
-                        runOnUiThread { benchmarkStatus = message }
+                    shouldCancel = { cancelRequested.get() },
+                    onProgress = { message, completed, total ->
+                        runOnUiThread {
+                            benchmarkStatus = message
+                            benchmarkProgress = if (total > 0) completed.toFloat() / total else 0f
+                            benchmarkElapsedMs = SystemClock.elapsedRealtime() - benchmarkStartedAt
+                        }
                     }
                 )
 
@@ -272,17 +349,42 @@ class MainActivity : ComponentActivity() {
 
                 runOnUiThread {
                     benchmarkBusy = false
-                    benchmarkStatus = "Benchmark finished. Report saved privately in Friday's app storage."
+                    benchmarkRunning = false
+                    elapsedHandler.removeCallbacks(elapsedTicker)
+                    benchmarkElapsedMs = SystemClock.elapsedRealtime() - benchmarkStartedAt
+                    benchmarkStatus = if (cancelRequested.get()) {
+                        "Benchmark cancelled. Partial report is available to copy."
+                    } else {
+                        "Benchmark finished. Report saved privately in Friday's app storage."
+                    }
                     benchmarkReport = report
+                    endLongOperation()
                 }
             } catch (exception: Exception) {
                 llamaEngine.unloadModel()
                 runOnUiThread {
                     benchmarkBusy = false
+                    benchmarkRunning = false
+                    elapsedHandler.removeCallbacks(elapsedTicker)
                     benchmarkStatus = "Benchmark failed: ${exception.message ?: "unknown error"}"
+                    endLongOperation()
                 }
             }
         }
+    }
+
+    private fun cancelBenchmark() {
+        if (!benchmarkRunning) return
+        cancelRequested.set(true)
+        llamaEngine.cancelGeneration()
+        benchmarkStatus = "Cancellation requested. Friday will stop after the current native step."
+    }
+
+    private fun copyBenchmarkReport() {
+        if (benchmarkReport.isBlank()) return
+        val clipboard = getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Friday benchmark report", benchmarkReport))
+        benchmarkStatus = "Benchmark report copied to clipboard."
     }
 
     private fun runSinglePrompt(model: BenchmarkModel, prompt: String) {
@@ -293,6 +395,7 @@ class MainActivity : ComponentActivity() {
         modelPromptStatus = "Loading ${model.displayName}…"
         worker.execute {
             try {
+                llamaEngine.resetCancellation()
                 val loadError = llamaEngine.loadModel(
                     modelPath = modelImporter.modelFile(model).absolutePath,
                     threads = 4,
@@ -329,8 +432,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun formatElapsed(milliseconds: Long): String {
+        val totalSeconds = milliseconds / 1_000L
+        return String.format(Locale.US, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
+
     override fun onDestroy() {
-        worker.shutdown()
+        cancelRequested.set(true)
+        if (::llamaEngine.isInitialized) {
+            llamaEngine.cancelGeneration()
+            llamaEngine.unloadModel()
+        }
+        elapsedHandler.removeCallbacks(elapsedTicker)
+        worker.shutdownNow()
+        endLongOperation()
         super.onDestroy()
     }
 }

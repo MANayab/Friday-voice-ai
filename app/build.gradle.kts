@@ -27,6 +27,7 @@ android {
                     "-DGGML_NATIVE=OFF",
                     "-DGGML_OPENMP=OFF",
                     "-DGGML_LLAMAFILE=OFF",
+                    "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16",
                     "-DLLAMA_OPENSSL=OFF",
                     "-DCMAKE_C_FLAGS_DEBUG=-O3 -DNDEBUG",
                     "-DCMAKE_CXX_FLAGS_DEBUG=-O3 -DNDEBUG"
