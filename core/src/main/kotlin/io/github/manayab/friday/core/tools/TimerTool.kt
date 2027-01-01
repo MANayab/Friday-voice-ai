@@ -5,7 +5,10 @@ interface TimerScheduler {
     fun start(durationSeconds: Long, onFinished: () -> Unit)
 }
 
-class TimerTool(private val scheduler: TimerScheduler) : Tool {
+class TimerTool(
+    private val scheduler: TimerScheduler,
+    private val onFinished: () -> Unit = {}
+) : Tool {
     override val spec = ToolSpec(
         name = "timer_start",
         description = "Start a countdown timer.",
@@ -24,7 +27,7 @@ class TimerTool(private val scheduler: TimerScheduler) : Tool {
         if (durationSeconds !in 1L..MAX_TIMER_SECONDS) {
             return ToolResult.Error("Timer duration must be between 1 second and 24 hours.")
         }
-        scheduler.start(durationSeconds) { }
+        scheduler.start(durationSeconds, onFinished)
         return ToolResult.Success("Timer started for $durationSeconds seconds.")
     }
 
