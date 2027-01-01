@@ -1,6 +1,6 @@
 # Third-Party Components and Licenses
 
-This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Initial speech output uses Android's platform TextToSpeech API and device-provided voice data; sherpa-onnx voice input components remain excluded.
+This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Speech output uses Android's platform TextToSpeech API and device-provided voice data. M3 Round 1 adds sherpa-onnx for manual offline speech recognition.
 
 ## Application and test dependencies
 
@@ -16,6 +16,7 @@ This file records the third-party components, build tools and optional user-impo
 | Kotlin | 2.5.0 | Apache-2.0 | Application and core language/toolchain |
 | JUnit 4 | 4.13.2 | EPL-1.0 | Core unit tests only |
 | Android platform TextToSpeech API | Android SDK platform API; device TTS engine and voice assets supplied by Android/device provider | Platform/provider terms | Initial speech output through installed offline voices; no TTS library or voice asset is bundled by Friday |
+| sherpa-onnx Android runtime | `com.github.k2-fsa:sherpa-onnx:v2.0.4` (JitPack) | Apache-2.0 | Offline CPU speech recognition; Android ARM64 native runtime is packaged through the AAR |
 
 AndroidX and Kotlin license texts and notices are distributed by their respective upstream projects. JUnit 4.13.2 is used only as a test dependency and is licensed under EPL-1.0.
 
@@ -52,9 +53,18 @@ Prompt framing is model-specific. Qwen3.5 uses its non-thinking empty-think assi
 
 The pinned llama.cpp commit `9965d267ddb48a24f3031691528c0a02b622bd99` reads `GGML_CPU_ARM_ARCH` in `ggml/src/ggml-cpu/CMakeLists.txt` and appends `-march=${GGML_CPU_ARM_ARCH}` to ARM CPU backend compile flags. Friday sets it to `armv8.2-a+dotprod+fp16`. GitHub Actions checks the generated `compile_commands.json` and fails unless the exact `-march=armv8.2-a+dotprod+fp16` flag is present. The target CPU family includes Cortex-A78 and Cortex-A55 cores; Arm documents dot-product instruction support on those core designs. Real-device runtime stability still needs confirmation on the Redmi handset.
 
+## Offline speech-recognition model assets (M3 Round 1)
+
+| Model | Exact user-imported files | Approximate total size | Source-model license | Use |
+| --- | --- | ---: | --- | --- |
+| Multilingual Whisper small (English + Hindi) | `whisper-multilingual-swift/encoder.int8.onnx`, `decoder.int8.onnx`, `tokens.txt` | ~360 MB | Apache-2.0 (OpenAI Whisper small) | User selects English (`en`) or Hindi (`hi`) at recognition time |
+| Oriserve Whisper-Hindi2Hinglish-Swift | `hi-hinglish-swift/encoder.int8.onnx`, `decoder.int8.onnx`, `tokens.txt` | ~150 MB | Apache-2.0 | Explicit Hinglish recognition; language hint `hi` |
+
+The model files are exported and quantized ONNX assets documented by [parismitaglobalsolutions/indicconformer-sherpa-onnx](https://huggingface.co/parismitaglobalsolutions/indicconformer-sherpa-onnx). The repository's own Apache-2.0 license does not replace the source-model license: each export retains its upstream model license. Model files are selected by the owner and copied to app-private storage; they are not bundled in the APK or fetched by Friday. The current importer validates the exact three filenames and non-empty file contents, but no publisher SHA-256 values have been independently pinned yet.
+
 ## Planned but not included in this module
 
-- sherpa-onnx and any wake-word, VAD, speaker-verification or STT model.
+- Wake-word, VAD, speaker-verification or STT models beyond the two manually imported Whisper candidates.
 - Automatic LLM-to-TTS integration, streaming speech and barge-in.
 - Room persistence.
 - Any external speech or voice model asset.
@@ -63,7 +73,7 @@ The pinned llama.cpp commit `9965d267ddb48a24f3031691528c0a02b622bd99` reads `GG
 Model weights and training-data terms are reviewed separately from source-code licenses. Model artifacts remain optional user-provided files, not redistributed application assets.
 ## License policy
 
-- Prefer Apache-2.0-compatible components for application/runtime integrations.
+- Prefer Apache-2.0-compatible components for application/runtime integrations. sherpa-onnx v2.0.4 and the two M3 Round 1 source-model candidates are explicitly approved.
 - JUnit 4.13.2 (EPL-1.0) is approved for tests only.
 - Do not add a dependency, model, dataset or bundled asset without an explicit license review and owner approval. The owner has approved the exact native toolchain and the optional user-imported model files recorded above. Qwen3.5-2B is the selected default; Qwen3.5-0.8B is the fast alternative; MiniCPM5-1B is retained only as a legacy test/import path and is not recommended.
 - Keep required license and attribution notices with the distributed application when applicable.
