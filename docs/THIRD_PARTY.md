@@ -1,6 +1,6 @@
 # Third-Party Components and Licenses
 
-This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Speech output uses Android's platform TextToSpeech API and device-provided voice data. The separate Hinglish experiment uses Android's platform ICU Transliterator API when the device exposes the requested transform; no ICU library or voice asset is bundled. sherpa-onnx voice input components remain excluded.
+This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Speech output uses Android's platform TextToSpeech API and device-provided voice data. The rejected Hinglish experiment used Android's platform ICU Transliterator API temporarily; that implementation is removed and is not part of the supported app. sherpa-onnx voice input components remain excluded.
 
 ## Application and test dependencies
 
@@ -61,6 +61,10 @@ The pinned llama.cpp commit `9965d267ddb48a24f3031691528c0a02b622bd99` reads `GG
 - GPU inference backends (Vulkan/OpenCL); the first target is CPU-only.
 
 Model weights and training-data terms are reviewed separately from source-code licenses. Model artifacts remain optional user-provided files, not redistributed application assets.
+## Rejected experiment (not shipped)
+
+- Android platform ICU `Transliterator` was evaluated for Roman Hinglish-to-Devanagari conversion, then removed after Redmi device testing showed inaccurate output and broken speech. No ICU library, transliteration model, or third-party asset is bundled or required by the supported implementation.
+
 ## License policy
 
 - Prefer Apache-2.0-compatible components for application/runtime integrations.
