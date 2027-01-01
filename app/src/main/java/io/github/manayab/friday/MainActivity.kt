@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -50,7 +51,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity() {
     private var resultMessage by mutableStateOf("Type a command, then tap Run.")
-    private var benchmarkStatus by mutableStateOf("Import both verified GGUF files to enable the benchmark.")
+    private var benchmarkStatus by mutableStateOf("Import any verified candidate, select one model, then benchmark at 2 threads.")
     private var benchmarkReport by mutableStateOf("")
     private var importDiagnostic by mutableStateOf("")
     private var importStatus by mutableStateOf("Models stay in Friday's private app storage.")
@@ -62,6 +63,8 @@ class MainActivity : ComponentActivity() {
     private var benchmarkElapsedMs by mutableStateOf(0L)
     private var qwenImported by mutableStateOf(false)
     private var miniCpmImported by mutableStateOf(false)
+    private var qwen2Imported by mutableStateOf(false)
+    private var selectedBenchmarkModel by mutableStateOf(BenchmarkModel.QWEN35)
 
     private lateinit var modelPicker: ActivityResultLauncher<Array<String>>
     private lateinit var modelImporter: ModelImporter
@@ -89,6 +92,7 @@ class MainActivity : ComponentActivity() {
         llamaEngine = FridayLlamaEngine()
         qwenImported = modelImporter.isImported(BenchmarkModel.QWEN35)
         miniCpmImported = modelImporter.isImported(BenchmarkModel.MINICPM5)
+        qwen2Imported = modelImporter.isImported(BenchmarkModel.QWEN35_2B)
 
         modelPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             val selectedModel = pendingImportModel
@@ -110,9 +114,10 @@ class MainActivity : ComponentActivity() {
                             benchmarkBusy = false
                             if (selectedModel == BenchmarkModel.QWEN35) qwenImported = true
                             if (selectedModel == BenchmarkModel.MINICPM5) miniCpmImported = true
+                            if (selectedModel == BenchmarkModel.QWEN35_2B) qwen2Imported = true
                             importDiagnostic = ""
                             importStatus = "Verified and imported ${selectedModel.displayName}."
-                            benchmarkStatus = "Both model files are ready. Tap Run benchmark."
+                            benchmarkStatus = "Model import complete. Select one verified model and run at 2 threads."
                             endLongOperation()
                         }
                     } catch (exception: Exception) {
@@ -186,9 +191,9 @@ class MainActivity : ComponentActivity() {
 
                         Text("On-device model benchmark", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "Import the two Q4_K_M GGUF files with Android's file picker. Friday " +
-                                "verifies each file's SHA-256, copies it into private app storage, " +
-                                "and never downloads models or uses app network access.",
+                            "Import any Q4_K_M GGUF candidate with Android's file picker, then select exactly one " +
+                                "model for a 2-thread benchmark. Friday verifies SHA-256 and never " +
+                                "downloads models or uses app network access.",
                             style = MaterialTheme.typography.bodySmall
                         )
 
@@ -217,11 +222,45 @@ class MainActivity : ComponentActivity() {
                         )
 
                         Button(
-                            enabled = !benchmarkBusy && qwenImported && miniCpmImported,
+                            enabled = !benchmarkBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { requestModelImport(BenchmarkModel.QWEN35_2B) }
+                        ) {
+                            Text(if (qwen2Imported) "Replace Qwen3.5-2B model" else "Import Qwen3.5-2B Q4_K_M")
+                        }
+                        Text(
+                            if (qwen2Imported) "Qwen3.5-2B: verified and imported" else "Qwen3.5-2B: not imported",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        Text("Select one model to benchmark at 2 threads", style = MaterialTheme.typography.titleMedium)
+                        RadioButton(
+                            selected = selectedBenchmarkModel == BenchmarkModel.QWEN35,
+                            onClick = { selectedBenchmarkModel = BenchmarkModel.QWEN35 }
+                        )
+                        Text("Qwen3.5-0.8B")
+                        RadioButton(
+                            selected = selectedBenchmarkModel == BenchmarkModel.MINICPM5,
+                            onClick = { selectedBenchmarkModel = BenchmarkModel.MINICPM5 }
+                        )
+                        Text("MiniCPM5-1B")
+                        RadioButton(
+                            selected = selectedBenchmarkModel == BenchmarkModel.QWEN35_2B,
+                            onClick = { selectedBenchmarkModel = BenchmarkModel.QWEN35_2B }
+                        )
+                        Text("Qwen3.5-2B")
+
+                        val selectedModelImported = when (selectedBenchmarkModel) {
+                            BenchmarkModel.QWEN35 -> qwenImported
+                            BenchmarkModel.MINICPM5 -> miniCpmImported
+                            BenchmarkModel.QWEN35_2B -> qwen2Imported
+                        }
+                        Button(
+                            enabled = !benchmarkBusy && selectedModelImported,
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { startBenchmark() }
                         ) {
-                            Text(if (benchmarkRunning) "Benchmark running…" else "Run benchmark (2 / 4 / 6 threads)")
+                            Text(if (benchmarkRunning) "Benchmark running…" else "Run selected model benchmark (2 threads)")
                         }
                         if (benchmarkRunning) {
                             LinearProgressIndicator(
@@ -283,6 +322,13 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text("Ask MiniCPM5")
                         }
+                        Button(
+                            enabled = !benchmarkBusy && qwen2Imported && modelPrompt.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { runSinglePrompt(BenchmarkModel.QWEN35_2B, modelPrompt) }
+                        ) {
+                            Text("Ask Qwen3.5-2B")
+                        }
                         Text(modelPromptStatus, style = MaterialTheme.typography.bodySmall)
                         if (modelPromptReply.isNotBlank()) {
                             Text(modelPromptReply, style = MaterialTheme.typography.bodyLarge)
@@ -322,7 +368,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startBenchmark() {
-        if (benchmarkBusy || !qwenImported || !miniCpmImported) return
+        val selectedModelImported = when (selectedBenchmarkModel) {
+            BenchmarkModel.QWEN35 -> qwenImported
+            BenchmarkModel.MINICPM5 -> miniCpmImported
+            BenchmarkModel.QWEN35_2B -> qwen2Imported
+        }
+        if (benchmarkBusy || !selectedModelImported) return
 
         benchmarkBusy = true
         benchmarkRunning = true
@@ -349,8 +400,10 @@ class MainActivity : ComponentActivity() {
                 val report = runner.run(
                     modelFiles = mapOf(
                         BenchmarkModel.QWEN35 to modelImporter.modelFile(BenchmarkModel.QWEN35),
-                        BenchmarkModel.MINICPM5 to modelImporter.modelFile(BenchmarkModel.MINICPM5)
+                        BenchmarkModel.MINICPM5 to modelImporter.modelFile(BenchmarkModel.MINICPM5),
+                        BenchmarkModel.QWEN35_2B to modelImporter.modelFile(BenchmarkModel.QWEN35_2B)
                     ),
+                    selectedModel = selectedBenchmarkModel,
                     shouldCancel = { cancelRequested.get() },
                     onProgress = { message, completed, total ->
                         runOnUiThread {
@@ -423,7 +476,7 @@ class MainActivity : ComponentActivity() {
                 llamaEngine.resetCancellation()
                 val loadError = llamaEngine.loadModel(
                     modelPath = modelImporter.modelFile(model).absolutePath,
-                    threads = 4,
+                    threads = 2,
                     contextSize = 1024
                 )
                 if (loadError != null) error(loadError)
@@ -431,10 +484,12 @@ class MainActivity : ComponentActivity() {
                 val profile = when (model) {
                     BenchmarkModel.QWEN35 -> FridayModelProfile.QWEN35_08B
                     BenchmarkModel.MINICPM5 -> FridayModelProfile.MINICPM5_1B
+                    BenchmarkModel.QWEN35_2B -> FridayModelProfile.QWEN35_2B
                 }
                 val response = llamaEngine.generate(
                     ModelPromptFormatter.format(profile, prompt),
-                    maxNewTokens = 128
+                    maxNewTokens = 128,
+                    stopTokenStrings = profile.stopTokens.toTypedArray()
                 )
                 runOnUiThread {
                     modelPromptReply = response.text
