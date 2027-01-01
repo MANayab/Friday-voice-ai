@@ -34,13 +34,13 @@ The Qwen files are community GGUF conversions of the corresponding post-trained 
 The Redmi test exposed blank replies in all 15 measured runs on the previous build. Source inspection found that Friday had incorrectly treated MiniCPM5 as if it shared Qwen's prompt format.
 
 - OpenBMB's published tokenizer configuration sets `add_bos_token=false`. llama.cpp's `llama_tokenize(..., add_special=true, ...)` only inserts BOS when the vocabulary metadata enables it, so Friday's previous prompt had no BOS.
-- Friday's previous prompt began with `<|im_start|>user` and did not explicitly add `<s>`. The missing BOS is a confirmed prompt-format defect.
-- OpenBMB's published deployment template uses ChatML framing: `<|im_start|>user ... <|im_end|>`, followed by `<|im_start|>assistant`. Its Ollama guide explicitly configures `<|im_end|>` and `</s>` as stop strings.
-- Friday's previous shared formatter also inserted an empty `<think>` block. OpenBMB's basic deployment template does not include that block for the standard chat path.
+- Friday's previous prompt began with `<|im_start|>user` and did not explicitly add `<s>`. The missing BOS is a confirmed prompt-format defect because OpenBMB's tokenizer configuration disables automatic BOS insertion.
+- The MiniCPM5-1B no-thinking template uses the empty `<think>\\n\\n</think>\\n\\n` assistant suffix. Friday's previous prompt already included that portion, so it was not the blank-output cause.
+- OpenBMB's llama.cpp/Ollama deployment guide shows the ChatML message boundary `<|im_end|>` and explicitly configures `<|im_end|>` and `</s>` as stop strings. Friday now supplies `<|im_end|>` explicitly and also retains llama.cpp's configured EOS/EOT check for `</s>`.
 
-The corrected MiniCPM5 prompt starts with explicit `<s>`, uses the plain ChatML assistant prefix without the empty think block, and passes `<|im_end|>` as an explicit stop marker. Native generation also retains llama.cpp's vocabulary end-of-generation check, which covers configured EOS/EOT IDs such as `</s>`. Sampled token IDs are returned to Kotlin; a blank decoded reply is marked FAILED and is never assigned a tokens/sec score.
+The corrected MiniCPM5 prompt prepends explicit `<s>` while retaining the empty no-thinking block. Sampled token IDs are returned to Kotlin; a blank decoded reply is marked FAILED and is never assigned a tokens/sec score.
 
-This is a source-confirmed input-format defect. The new Redmi run is still required to verify that the fix restores nonblank MiniCPM5 output on the target handset.
+The missing-BOS defect is confirmed by the published tokenizer configuration and Friday's previous prompt implementation. The new Redmi run is still required to verify that the fix restores nonblank MiniCPM5 output on the target handset.
 
 ### Qwen3.5
 
