@@ -13,19 +13,26 @@ import java.util.Locale
 enum class BenchmarkModel(
     val displayName: String,
     val fileName: String,
-    val expectedSha256: String
+    val expectedSha256: String,
+    val publisherSizeLabel: String
 ) {
     QWEN35(
         displayName = "Qwen3.5-0.8B Q4_K_M",
         fileName = "qwen3.5-0.8b-q4_k_m.gguf",
-        expectedSha256 = "f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec"
+        expectedSha256 = "f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec",
+        publisherSizeLabel = "528 MB (publisher page rounds size; exact bytes not listed)"
     ),
     MINICPM5(
         displayName = "MiniCPM5-1B Q4_K_M",
         fileName = "minicpm5-1b-q4_k_m.gguf",
-        expectedSha256 = "81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa"
+        expectedSha256 = "81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa",
+        publisherSizeLabel = "688 MB (publisher page rounds size; exact bytes not listed)"
     )
 }
+
+class FileVerificationException(val diagnosticReport: String) : IOException(
+    "File verification failed. Details are available below and can be copied."
+)
 
 class ModelImporter(context: Context) {
     private val appContext = context.applicationContext
@@ -45,7 +52,8 @@ class ModelImporter(context: Context) {
             throw IOException("Could not create Friday's private model folder.")
         }
 
-        val expectedSize = querySize(uri)
+        val sourceMetadata = queryMetadata(uri)
+        val expectedSize = sourceMetadata.sizeBytes
         if (expectedSize > 0L) {
             val available = StatFs(modelDirectory.absolutePath).availableBytes
             if (available < expectedSize + MINIMUM_FREE_SPACE_BYTES) {
@@ -83,17 +91,34 @@ class ModelImporter(context: Context) {
                 }
             }
 
-            if (!hasGgufMagic(temporary)) {
-                throw IOException("The selected file is not a valid GGUF file.")
-            }
-
             val actualHash = digest.digest().joinToString("") {
                 "%02x".format(Locale.US, it.toInt() and 0xff)
             }
-            if (!actualHash.equals(model.expectedSha256, ignoreCase = true)) {
+
+            if (!hasGgufMagic(temporary)) {
                 throw IOException(
-                    "File verification failed. Select the exact published ${model.displayName} GGUF."
+                    "Selected file is not GGUF.\n" +
+                        "Selected filename: ${sourceMetadata.displayName}\n" +
+                        "Actual size: ${copied} bytes\n" +
+                        "Expected size: ${model.publisherSizeLabel}\n" +
+                        "Actual SHA-256: $actualHash\n" +
+                        "Expected SHA-256: ${model.expectedSha256}"
                 )
+            }
+
+            if (!actualHash.equals(model.expectedSha256, ignoreCase = true)) {
+                val report = buildString {
+                    appendLine("FRIDAY MODEL FILE VERIFICATION FAILED")
+                    appendLine("Model: ${model.displayName}")
+                    appendLine("Selected filename: ${sourceMetadata.displayName}")
+                    appendLine("Actual size: ${copied} bytes")
+                    appendLine("Picker-reported size: ${if (expectedSize >= 0L) "$expectedSize bytes" else "unavailable"}")
+                    appendLine("Expected publisher size: ${model.publisherSizeLabel}")
+                    appendLine("Actual SHA-256: $actualHash")
+                    appendLine("Expected SHA-256: ${model.expectedSha256}")
+                    appendLine("Verification remains mandatory. This file was not imported.")
+                }.trim()
+                throw FileVerificationException(report)
             }
 
             if (destination.exists() && !destination.delete()) {
@@ -112,21 +137,27 @@ class ModelImporter(context: Context) {
         }
     }
 
-    private fun querySize(uri: Uri): Long {
+    private data class SourceMetadata(val displayName: String, val sizeBytes: Long)
+
+    private fun queryMetadata(uri: Uri): SourceMetadata {
         return appContext.contentResolver.query(
             uri,
-            arrayOf(OpenableColumns.SIZE),
+            arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
             null,
             null,
             null
         )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
-                if (index >= 0 && !cursor.isNull(index)) cursor.getLong(index) else -1L
+            if (!cursor.moveToFirst()) return@use SourceMetadata(uri.lastPathSegment ?: "unknown", -1L)
+            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+            val name = if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                cursor.getString(nameIndex)
             } else {
-                -1L
+                uri.lastPathSegment ?: "unknown"
             }
-        } ?: -1L
+            val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) cursor.getLong(sizeIndex) else -1L
+            SourceMetadata(name, size)
+        } ?: SourceMetadata(uri.lastPathSegment ?: "unknown", -1L)
     }
 
     private fun hasGgufMagic(file: File): Boolean {
