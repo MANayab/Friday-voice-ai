@@ -60,27 +60,87 @@ class FridayCommandRouterTest {
         )
     }
 
+    @Test fun exactTimerForPhraseStillWorks() {
+        assertEquals(
+            CommandRouteResult.Routed(ToolCall("timer_start", mapOf("duration_seconds" to 5L))),
+            router.route("timer for 5 seconds")
+        )
+    }
+
+    @Test fun approvedExtraWordsMaySurroundACommand() {
+        assertEquals(
+            CommandRouteResult.Routed(ToolCall("flashlight_on")),
+            router.route("Hey Friday, please turn on the torch, zara")
+        )
+    }
+
     @Test fun unknownInputDoesNotCreateCall() {
         assertEquals(CommandRouteResult.Unknown, router.route("What is the weather today"))
     }
 
-    @Test fun contradictoryFlashlightInputIsAmbiguous() {
-        assertTrue(router.route("turn flashlight on and turn torch off") is CommandRouteResult.Ambiguous)
+    @Test fun contradictoryFlashlightInputDoesNotCreateCall() {
+        assertEquals(
+            CommandRouteResult.Unknown,
+            router.route("turn flashlight on and turn torch off")
+        )
     }
 
-    @Test fun multipleIntentsAreAmbiguous() {
-        assertTrue(router.route("turn on flashlight and set timer for 5 minutes") is CommandRouteResult.Ambiguous)
+    @Test fun multipleIntentsDoNotCreateCall() {
+        assertEquals(
+            CommandRouteResult.Unknown,
+            router.route("turn on flashlight and set timer for 5 minutes")
+        )
     }
 
-    @Test fun missingTimerDurationIsAmbiguous() {
-        assertTrue(router.route("start a timer") is CommandRouteResult.Ambiguous)
+    @Test fun missingTimerDurationDoesNotCreateCall() {
+        assertEquals(CommandRouteResult.Unknown, router.route("start a timer"))
     }
 
-    @Test fun multipleTimerDurationsAreAmbiguous() {
-        assertTrue(router.route("timer for 2 minutes and 5 seconds") is CommandRouteResult.Ambiguous)
+    @Test fun multipleTimerDurationsDoNotCreateCall() {
+        assertEquals(CommandRouteResult.Unknown, router.route("timer for 2 minutes and 5 seconds"))
     }
 
-    @Test fun overflowingTimerInputIsAmbiguous() {
-        assertTrue(router.route("timer 999999999999999999999 hours") is CommandRouteResult.Ambiguous)
+    @Test fun overflowingTimerInputDoesNotCreateCall() {
+        assertEquals(CommandRouteResult.Unknown, router.route("timer 999999999999999999999 hours"))
+    }
+
+    @Test fun negatedEnglishFlashlightCommandDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("don't turn on torch"))
+    }
+
+    @Test fun negatedHinglishFlashlightCommandDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("torch on mat karo"))
+    }
+
+    @Test fun torchOnlineDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("torch online"))
+    }
+
+    @Test fun cancelTimerDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("cancel the 5 minute timer"))
+    }
+
+    @Test fun stopTimerDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("stop timer 5 minutes"))
+    }
+
+    @Test fun decimalTimerDurationDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("timer for 5.5 minutes"))
+    }
+
+    @Test fun unsupportedTimerUnitDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("timer 5 months"))
+    }
+
+    @Test fun nonTimeWordAfterTimerDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("timer 2 samosas"))
+    }
+
+    @Test fun negatedHindiFlashlightCommandDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("टॉर्च मत जलाओ"))
+    }
+
+    @Test fun unapprovedExtraWordAtTheEndDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("turn on torch now"))
     }
 }
