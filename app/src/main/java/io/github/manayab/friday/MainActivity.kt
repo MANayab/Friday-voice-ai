@@ -3,6 +3,7 @@ package io.github.manayab.friday
 import android.net.Uri
 import android.os.Bundle
 import android.os.Debug
+import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
@@ -27,12 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.manayab.friday.core.commands.CommandRouteResult
 import io.github.manayab.friday.core.commands.FridayCommandRouter
+import io.github.manayab.friday.core.llm.FridayModelProfile
+import io.github.manayab.friday.core.llm.ModelPromptFormatter
 import io.github.manayab.friday.core.tools.FlashlightOffTool
 import io.github.manayab.friday.core.tools.FlashlightOnTool
 import io.github.manayab.friday.core.tools.ToolRegistry
 import io.github.manayab.friday.core.tools.ToolResult
 import io.github.manayab.friday.core.tools.TimerTool
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
@@ -40,6 +44,8 @@ class MainActivity : ComponentActivity() {
     private var benchmarkStatus by mutableStateOf("Import both verified GGUF files to enable the benchmark.")
     private var benchmarkReport by mutableStateOf("")
     private var importStatus by mutableStateOf("Models stay in Friday's private app storage.")
+    private var modelPromptStatus by mutableStateOf("Enter a prompt and choose which model to try.")
+    private var modelPromptReply by mutableStateOf("")
     private var benchmarkBusy by mutableStateOf(false)
     private var qwenImported by mutableStateOf(false)
     private var miniCpmImported by mutableStateOf(false)
@@ -69,7 +75,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 worker.execute {
                     try {
-                        val imported = modelImporter.importModel(uri, selectedModel) { percent ->
+                        modelImporter.importModel(uri, selectedModel) { percent ->
                             runOnUiThread {
                                 importStatus = "Importing ${selectedModel.displayName}: $percent%"
                             }
@@ -93,6 +99,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var command by remember { mutableStateOf("") }
+            var modelPrompt by remember { mutableStateOf("") }
             val router = remember { FridayCommandRouter() }
             val registry = remember {
                 val flashlight = AndroidFlashlightController(this)
@@ -187,6 +194,38 @@ class MainActivity : ComponentActivity() {
                         if (benchmarkReport.isNotBlank()) {
                             Text(benchmarkReport, style = MaterialTheme.typography.bodySmall)
                         }
+
+                        Text("Try a text prompt", style = MaterialTheme.typography.headlineSmall)
+                        OutlinedTextField(
+                            value = modelPrompt,
+                            onValueChange = { modelPrompt = it },
+                            label = { Text("Ask either local model") },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2
+                        )
+                        Button(
+                            enabled = !benchmarkBusy && qwenImported && modelPrompt.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { runSinglePrompt(BenchmarkModel.QWEN35, modelPrompt) }
+                        ) {
+                            Text("Ask Qwen3.5")
+                        }
+                        Button(
+                            enabled = !benchmarkBusy && miniCpmImported && modelPrompt.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { runSinglePrompt(BenchmarkModel.MINICPM5, modelPrompt) }
+                        ) {
+                            Text("Ask MiniCPM5")
+                        }
+                        Text(modelPromptStatus, style = MaterialTheme.typography.bodySmall)
+                        if (modelPromptReply.isNotBlank()) {
+                            Text(modelPromptReply, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Text(
+                            "Each one-off prompt loads one model, returns plain text and unloads it. " +
+                                "LLM output is never routed to device tools.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
@@ -209,7 +248,14 @@ class MainActivity : ComponentActivity() {
 
         worker.execute {
             try {
-                val runner = BenchmarkRunner(llamaEngine) { Debug.getPss().toLong() }
+                val powerManager = getSystemService(PowerManager::class.java)
+                val runner = BenchmarkRunner(
+                    engine = llamaEngine,
+                    sampleProcessPssKb = { Debug.getPss().toLong() },
+                    sampleThermalStatus = {
+                        powerManager?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE
+                    }
+                )
                 val report = runner.run(
                     modelFiles = mapOf(
                         BenchmarkModel.QWEN35 to modelImporter.modelFile(BenchmarkModel.QWEN35),
@@ -235,6 +281,50 @@ class MainActivity : ComponentActivity() {
                     benchmarkBusy = false
                     benchmarkStatus = "Benchmark failed: ${exception.message ?: "unknown error"}"
                 }
+            }
+        }
+    }
+
+    private fun runSinglePrompt(model: BenchmarkModel, prompt: String) {
+        if (benchmarkBusy || prompt.isBlank()) return
+
+        benchmarkBusy = true
+        modelPromptReply = ""
+        modelPromptStatus = "Loading ${model.displayName}…"
+        worker.execute {
+            try {
+                val loadError = llamaEngine.loadModel(
+                    modelPath = modelImporter.modelFile(model).absolutePath,
+                    threads = 4,
+                    contextSize = 1024
+                )
+                if (loadError != null) error(loadError)
+
+                val profile = when (model) {
+                    BenchmarkModel.QWEN35 -> FridayModelProfile.QWEN35_08B
+                    BenchmarkModel.MINICPM5 -> FridayModelProfile.MINICPM5_1B
+                }
+                val response = llamaEngine.generate(
+                    ModelPromptFormatter.format(profile, prompt),
+                    maxNewTokens = 128
+                )
+                runOnUiThread {
+                    modelPromptReply = response.text
+                    modelPromptStatus = String.format(
+                        Locale.US,
+                        "%s · TTFT %.1f ms · %.2f generated tokens/sec",
+                        model.displayName,
+                        response.timeToFirstTokenMs,
+                        response.generationTokensPerSecond
+                    )
+                }
+            } catch (exception: Exception) {
+                runOnUiThread {
+                    modelPromptStatus = "Prompt failed: ${exception.message ?: "unknown error"}"
+                }
+            } finally {
+                llamaEngine.unloadModel()
+                runOnUiThread { benchmarkBusy = false }
             }
         }
     }

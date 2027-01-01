@@ -132,7 +132,13 @@ class ModelImporter(context: Context) {
     private fun hasGgufMagic(file: File): Boolean {
         return file.inputStream().use { input ->
             val header = ByteArray(4)
-            input.read(header) == 4 && header.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))
+            var offset = 0
+            while (offset < header.size) {
+                val count = input.read(header, offset, header.size - offset)
+                if (count < 0) return false
+                offset += count
+            }
+            header.contentEquals(byteArrayOf(0x47, 0x47, 0x55, 0x46))
         }
     }
 

@@ -1,5 +1,6 @@
 package io.github.manayab.friday
 
+import android.os.PowerManager
 import io.github.manayab.friday.core.llm.FridayModelProfile
 import io.github.manayab.friday.core.llm.ModelPromptFormatter
 import java.io.File
@@ -8,7 +9,8 @@ import kotlin.math.max
 
 class BenchmarkRunner(
     private val engine: FridayLlamaEngine,
-    private val sampleProcessPssKb: () -> Long
+    private val sampleProcessPssKb: () -> Long,
+    private val sampleThermalStatus: () -> Int
 ) {
     fun run(
         modelFiles: Map<BenchmarkModel, File>,
@@ -39,6 +41,7 @@ class BenchmarkRunner(
 
             onProgress("Loading ${model.displayName}…")
             val baselinePss = sampleProcessPssKb()
+            var peakThermalStatus = sampleThermalStatus()
             val loadStarted = System.nanoTime()
             val loadError = engine.loadModel(
                 modelPath = file.absolutePath,
@@ -55,6 +58,7 @@ class BenchmarkRunner(
             }
 
             var sampledPeakPss = max(baselinePss, sampleProcessPssKb())
+            peakThermalStatus = max(peakThermalStatus, sampleThermalStatus())
             val profile = when (model) {
                 BenchmarkModel.QWEN35 -> FridayModelProfile.QWEN35_08B
                 BenchmarkModel.MINICPM5 -> FridayModelProfile.MINICPM5_1B
@@ -67,6 +71,7 @@ class BenchmarkRunner(
                     WARMUP_OUTPUT_TOKENS
                 )
                 sampledPeakPss = max(sampledPeakPss, sampleProcessPssKb())
+                peakThermalStatus = max(peakThermalStatus, sampleThermalStatus())
 
                 val samples = mutableListOf<NativeGeneration>()
                 for ((index, prompt) in prompts.withIndex()) {
@@ -77,6 +82,7 @@ class BenchmarkRunner(
                     )
                     samples += result
                     sampledPeakPss = max(sampledPeakPss, sampleProcessPssKb())
+                    peakThermalStatus = max(peakThermalStatus, sampleThermalStatus())
                 }
 
                 val averageTtft = samples.map { it.timeToFirstTokenMs }.average()
@@ -94,6 +100,7 @@ class BenchmarkRunner(
                 report.appendLine("  Baseline process PSS: ${format(baselinePss / 1024.0)} MB")
                 report.appendLine("  Sampled peak process PSS: ${format(sampledPeakPss / 1024.0)} MB")
                 report.appendLine("  Sampled PSS delta: ${format((sampledPeakPss - baselinePss) / 1024.0)} MB")
+                report.appendLine("  Peak sampled Android thermal status: ${thermalLabel(peakThermalStatus)}")
                 report.appendLine("  Responses for quality review:")
                 samples.forEachIndexed { index, sample ->
                     val preview = sample.text.replace(Regex("\\s+"), " ").trim().take(360)
@@ -111,10 +118,22 @@ class BenchmarkRunner(
         report.appendLine("Interpretation:")
         report.appendLine("- TTFT includes prompt tokenization and prompt evaluation.")
         report.appendLine("- Generation tokens/sec excludes the first token's TTFT interval.")
-        report.appendLine("- PSS is sampled after load and after each prompt; it is not a continuous peak measurement.")
+        report.appendLine("- PSS is sampled after load and after each prompt; it is not a continuous peak-memory measurement.")
+        report.appendLine("- Thermal status is sampled at load and after prompts; it is not a temperature reading.")
         report.appendLine("- Run the same test more than once after cooling the phone before choosing a model.")
         report.appendLine("- This report is a device measurement, not a CI performance claim.")
         return report.toString()
+    }
+
+    private fun thermalLabel(status: Int): String = when (status) {
+        PowerManager.THERMAL_STATUS_NONE -> "NONE"
+        PowerManager.THERMAL_STATUS_LIGHT -> "LIGHT"
+        PowerManager.THERMAL_STATUS_MODERATE -> "MODERATE"
+        PowerManager.THERMAL_STATUS_SEVERE -> "SEVERE"
+        PowerManager.THERMAL_STATUS_CRITICAL -> "CRITICAL"
+        PowerManager.THERMAL_STATUS_EMERGENCY -> "EMERGENCY"
+        PowerManager.THERMAL_STATUS_SHUTDOWN -> "SHUTDOWN"
+        else -> "UNKNOWN($status)"
     }
 
     private fun format(value: Double): String = String.format(Locale.US, "%.2f", value)

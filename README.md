@@ -8,7 +8,7 @@ Your personal Android voice assistant project, designed around owner verificatio
 
 ## Project status
 
-The core tool registry, deterministic English/Hindi/Hinglish command router, flashlight tool and Android Clock timer handoff are merged. M1 Module 3 adds CPU-only llama.cpp inference and a button-driven on-device benchmark. The owner imports the Qwen3.5-0.8B and MiniCPM5-1B Q4_K_M GGUF files with Android's file picker; Friday verifies their SHA-256 and stores them privately. The app does not download models and does not request Android INTERNET permission. LLM output is text-only and cannot execute device tools.
+The core tool registry, deterministic English/Hindi/Hinglish command router, flashlight tool and Android Clock timer handoff are merged. M1 Module 3 adds CPU-only llama.cpp inference and a button-driven on-device benchmark. The owner imports the Qwen3.5-0.8B and MiniCPM5-1B Q4_K_M GGUF files with Android's file picker; Friday verifies their SHA-256 and stores them privately. The app does not download models and does not request Android INTERNET permission. It includes a simple typed prompt/reply control and a fixed in-app benchmark. LLM output is text-only and cannot execute device tools.
 
 The debug APK contains -O3 -DNDEBUG optimized native inference code so debug-build speed measurements are meaningful. Actual model speed and language quality still need to be measured on the owner's Redmi Note 14 5G; CI does not claim device performance.
 
