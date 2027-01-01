@@ -1,6 +1,6 @@
 # Third-Party Components and Licenses
 
-This file records the third-party components, build tools and optional user-imported model assets used by the current M1 implementation. Planned voice components remain excluded.
+This file records the third-party components, build tools and optional user-imported model assets used by the current implementation. Initial speech output uses Android's platform TextToSpeech API and device-provided voice data; sherpa-onnx voice input components remain excluded.
 
 ## Application and test dependencies
 
@@ -14,7 +14,7 @@ This file records the third-party components, build tools and optional user-impo
 | AndroidX Compose UI Tooling Preview | Version supplied by Compose BOM | Apache-2.0 | Compose preview support |
 | AndroidX Compose Material 3 | Version supplied by Compose BOM | Apache-2.0 | UI components |
 | Kotlin | 2.5.0 | Apache-2.0 | Application and core language/toolchain |
-| JUnit 4 | 4.13.2 | EPL-1.0 | Core unit tests only |
+| JUnit 4 | 4.13.2 | EPL-1.0 | Core unit tests only |\n| Android platform TextToSpeech API | Android SDK platform API; device TTS engine and voice assets supplied by Android/device provider | Platform/provider terms | Initial speech output through installed offline voices; no TTS library or voice asset is bundled by Friday |
 
 AndroidX and Kotlin license texts and notices are distributed by their respective upstream projects. JUnit 4.13.2 is used only as a test dependency and is licensed under EPL-1.0.
 
@@ -53,7 +53,7 @@ The pinned llama.cpp commit `9965d267ddb48a24f3031691528c0a02b622bd99` reads `GG
 
 ## Planned but not included in this module
 
-- sherpa-onnx and any wake-word, VAD, speaker-verification or STT model.
+- sherpa-onnx and any wake-word, VAD, speaker-verification or STT model.\n- Automatic LLM-to-TTS integration, streaming speech and barge-in.
 - Room persistence.
 - Any external speech or voice model asset.
 - GPU inference backends (Vulkan/OpenCL); the first target is CPU-only.
