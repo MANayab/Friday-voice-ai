@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
                             benchmarkBusy = false
                             if (selectedModel == BenchmarkModel.QWEN35) qwenImported = true
                             if (selectedModel == BenchmarkModel.MINICPM5) miniCpmImported = true
+                            importDiagnostic = ""
                             importStatus = "Verified and imported ${selectedModel.displayName}."
                             benchmarkStatus = "Both model files are ready. Tap Run benchmark."
                             endLongOperation()
@@ -313,6 +314,7 @@ class MainActivity : ComponentActivity() {
 
     private fun requestModelImport(model: BenchmarkModel) {
         pendingImportModel = model
+        importDiagnostic = ""
         benchmarkBusy = true
         importStatus = "Choose the exact ${model.displayName} GGUF file."
         beginLongOperation()
