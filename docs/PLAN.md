@@ -47,8 +47,8 @@ These are planned integrations, not claims that the components are already imple
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M1 | Text core loop foundation | In progress — Module 3 native LLM engine and in-app benchmark under review |
-| M2 | Text-to-speech | Planned |
+| M1 | Text core loop foundation | Complete — Modules 1–3 merged; PR #6 main CI green (owner-reported) |
+| M2 | Text-to-speech | In progress — first offline TTS manual test round on draft PR |
 | M3 | Speech-to-text | Planned |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
 | M5 | Voice identity, code word and PIN protection | Planned |
@@ -81,7 +81,7 @@ These are planned integrations, not claims that the components are already imple
 - Timer durations are passed as Long seconds and limited to 1 second through 24 hours, matching the documented Clock intent length range.
 - Status: PR #5 was merged by the owner; main CI run #16 passed, and the owner reports the Redmi device test is complete.
 
-### M1 — Module 3 (current): native text inference and benchmark harness
+### M1 — Module 3 (completed): native text inference and benchmark harness
 
 - Integrate llama.cpp at exact commit `9965d267ddb48a24f3031691528c0a02b622bd99` (MIT), including its ggml CPU backend.
 - Build only `arm64-v8a`; CPU inference first, no GPU backend assumption for the Redmi Dimensity 7025 Ultra.
@@ -97,7 +97,18 @@ These are planned integrations, not claims that the components are already imple
 - Android app manifest must not declare `android.permission.INTERNET`. Initial PC Gradle/CMake configuration fetches the pinned llama.cpp source from GitHub; that build-time PC connection is not app runtime network access.
 - No microphone, STT, TTS, wake word, background service, cloud API or model auto-download is included. The owner has selected Qwen3.5-2B as the default and Qwen3.5-0.8B as the fast alternative based on Redmi results; CI only verifies compilation and tests.
 
-M1 Module 3 has completed the owner's Redmi model evaluation and default-model decision. PR #6 remains under review until the final CI run for the updated head is green; then it may be marked ready for review. Do not merge the PR or start Module 4 or M2 without explicit owner approval.
+M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that the post-merge main CI is green. The merged implementation records the Redmi model evaluation and the owner's Qwen3.5-2B default decision.
+
+### M2 — Round 1: offline Android TTS manual test surface
+
+- Use the Android platform `TextToSpeech` API and the voice data already installed on the device. No Maven/Gradle runtime dependency, external voice asset, app download, cloud API or new Android permission is added.
+- Friday selects only voices whose Android `Voice.isNetworkConnectionRequired` property is false. It must not silently fall back to a network-required voice. If the requested offline locale is unavailable, the test screen reports that the owner must install an offline voice in Android's text-to-speech settings.
+- A dedicated manual test screen provides a text field, Auto / English / Hindi / Hinglish selection, Speak and Stop controls, and engine/playback status. It is not connected to LLM replies in this round.
+- English uses `en-IN`; Hindi uses `hi-IN`; explicit Hinglish uses `en-IN` for Romanized text. Auto selects Hindi when Devanagari characters are present and otherwise selects `en-IN`. Roman Hinglish cannot be reliably distinguished from English without a language model; users must select Hinglish manually.
+- Stop flushes the current utterance. The TTS engine is stopped and shut down with the test activity lifecycle.
+- Core unit tests cover script/selection-to-locale routing. GitHub Actions can verify core tests and Android compilation, but cannot verify that the Redmi has the required offline voices or that audio is audible.
+- Owner device acceptance on the Redmi Note 14 5G: verify engine initialization, offline English/Hindi voice availability, intelligible playback, Stop behavior, missing-voice messaging, and that no network-required voice is selected. Record actual results before declaring M2 complete.
+- Excluded: automatic LLM reply speech, streaming TTS, barge-in, microphone/STT, wake word, background service, voice cloning, and cloud/network TTS.
 
 ## M1 technical baseline
 
