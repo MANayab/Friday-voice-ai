@@ -49,7 +49,7 @@ These are planned integrations, not claims that the components are already imple
 | --- | --- | --- |
 | M1 | Text core loop foundation | Complete — Modules 1–3 merged; PR #6 main CI green (owner-reported) |
 | M2 | Text-to-speech | In progress — PR #7 merged; missing-offline-voice device acceptance remains open |
-| M3 | Speech-to-text | Round 1 implementation ready for review — owner-reported Redmi acceptance passed for English, Hindi, Hinglish and Airplane mode; PR #9 not merged |
+| M3 | Speech-to-text | Round 1 complete — PR #9 merged as `d2f58300c71b54cccadd2b43c6f1769e2d62b7af`; Main CI Run #65 (`53177636885`) passed; Redmi acceptance is owner-reported |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
 | M5 | Voice identity, code word and PIN protection | Planned |
 | M6 | Contacts and calls | Planned |
@@ -125,7 +125,7 @@ M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that t
 - Owner-reported Redmi Note 14 5G device acceptance: English + Hindi model import succeeded; English and Hindi transcription produced correct results; the separate Hinglish model imported and transcribed successfully; and all three recognition paths continued working with Airplane mode enabled.
 - The owner used different Hinglish sentences between connected and Airplane-mode attempts. This does not establish that Airplane mode improves recognition accuracy; a controlled comparison with identical audio is still needed before making any comparative accuracy claim.
 - GitHub Actions Run #61 (`53158995182`) completed successfully for implementation head `5bd9f4b8043ca7bd1e64e3415d7445bc69e37b01`. This verifies the CI build/tests, not handset performance. No controlled latency, memory or accuracy benchmark has been recorded for STT.
-- Status: device testing is owner-reported as passed; PR #9 is being prepared for review and remains unmerged. No STT-to-command integration is included.
+- Status: PR #9 was squash-merged as `d2f58300c71b54cccadd2b43c6f1769e2d62b7af`; Main CI Run #65 (`53177636885`) completed successfully. Device testing remains owner-reported, with no quantitative STT latency, memory or controlled accuracy benchmark. No STT-to-command integration is included.
 
 ## M1 technical baseline
 
