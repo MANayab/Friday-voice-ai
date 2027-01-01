@@ -167,6 +167,17 @@ class MainActivity : ComponentActivity() {
                             Text("Open text-to-speech test")
                         }
 
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                startActivity(
+                                    Intent(this@MainActivity, OfflineSpeechRecognitionActivity::class.java)
+                                )
+                            }
+                        ) {
+                            Text("Open offline speech recognition test")
+                        }
+
                         Text("Friday command test", style = MaterialTheme.typography.headlineSmall)
                         OutlinedTextField(
                             value = command,

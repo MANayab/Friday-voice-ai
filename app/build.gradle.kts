@@ -61,6 +61,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4")
     implementation(project(":core"))
 
     implementation(platform(libs.androidx.compose.bom))

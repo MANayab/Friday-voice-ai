@@ -48,8 +48,8 @@ These are planned integrations, not claims that the components are already imple
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 | Text core loop foundation | Complete — Modules 1–3 merged; PR #6 main CI green (owner-reported) |
-| M2 | Text-to-speech | In progress — first offline TTS manual test round on draft PR |
-| M3 | Speech-to-text | Planned |
+| M2 | Text-to-speech | In progress — PR #7 merged; missing-offline-voice device acceptance remains open |
+| M3 | Speech-to-text | Round 1 implementation ready for review — owner-reported Redmi acceptance passed for English, Hindi, Hinglish and Airplane mode; PR #9 not merged |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
 | M5 | Voice identity, code word and PIN protection | Planned |
 | M6 | Contacts and calls | Planned |
@@ -107,8 +107,25 @@ M1 Module 3 is complete. PR #6 was merged by the owner; the owner reports that t
 - English uses `en-IN`; Hindi uses `hi-IN`; explicit Hinglish uses `en-IN` for Romanized text. Auto selects Hindi when Devanagari characters are present and otherwise selects `en-IN`. Roman Hinglish cannot be reliably distinguished from English without a language model; users must select Hinglish manually.
 - Stop flushes the current utterance. The TTS engine is stopped and shut down with the test activity lifecycle.
 - Core unit tests cover script/selection-to-locale routing. GitHub Actions can verify core tests and Android compilation, but cannot verify that the Redmi has the required offline voices or that audio is audible.
-- Owner device acceptance on the Redmi Note 14 5G: verify engine initialization, offline English/Hindi voice availability, intelligible playback, Stop behavior, missing-voice messaging, and that no network-required voice is selected. Record actual results before declaring M2 complete.
+- Owner tested English and Hindi playback and Stop successfully on the Redmi Note 14 5G. Romanized Hinglish pronunciation remains imperfect. The missing-offline-voice message and the no-network-required-voice path still need handset acceptance before M2 can be declared complete.
 - Excluded: automatic LLM reply speech, streaming TTS, barge-in, microphone/STT, wake word, background service, voice cloning, and cloud/network TTS.
+
+### M3 — Round 1: manual offline speech-recognition test
+
+- Use the sherpa-onnx Android AAR v2.0.4 (Apache-2.0), pinned as `com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4` through JitPack.
+- The owner imports model files using Android's document picker. Friday does not download model files, call cloud APIs, or declare INTERNET permission.
+- English and Hindi use the multilingual Whisper small export from the approved model repository. The owner explicitly selects English or Hindi; Friday passes the corresponding Whisper language hint.
+- Hinglish uses the separate Oriserve Whisper-Hindi2Hinglish-Swift export. The owner explicitly selects Hinglish; the model is configured for Hindi speech transcription and emits Romanized Hinglish according to its model card.
+- Each model consists of exactly three selected files: encoder.int8.onnx, decoder.int8.onnx and tokens.txt. Friday copies them into app-private storage using a staging directory so a failed import does not replace a working model.
+- Request RECORD_AUDIO only after the owner taps Start. Capture 16 kHz mono PCM for at most 15 seconds, with a visible Stop and transcribe control. Audio is held in memory and is not saved.
+- Load the selected model and decode on a worker thread using CPU inference and two threads. Do not claim real-time performance before Redmi measurements.
+- Display the transcript for owner review only. Do not send it to FridayCommandRouter, ToolRegistry or the LLM in this round.
+- No wake word, always-listening, background microphone service, VAD, speaker verification, streaming transcription, audio persistence, cloud fallback or model auto-download.
+- Core tests verify explicit language-to-model mapping. GitHub CI can verify compilation and unit tests, but cannot verify audio quality, model compatibility, or runtime/memory performance on the Redmi Note 14 5G. Those require owner device testing.
+- Owner-reported Redmi Note 14 5G device acceptance: English + Hindi model import succeeded; English and Hindi transcription produced correct results; the separate Hinglish model imported and transcribed successfully; and all three recognition paths continued working with Airplane mode enabled.
+- The owner used different Hinglish sentences between connected and Airplane-mode attempts. This does not establish that Airplane mode improves recognition accuracy; a controlled comparison with identical audio is still needed before making any comparative accuracy claim.
+- GitHub Actions Run #61 (`53158995182`) completed successfully for implementation head `5bd9f4b8043ca7bd1e64e3415d7445bc69e37b01`. This verifies the CI build/tests, not handset performance. No controlled latency, memory or accuracy benchmark has been recorded for STT.
+- Status: device testing is owner-reported as passed; PR #9 is being prepared for review and remains unmerged. No STT-to-command integration is included.
 
 ## M1 technical baseline
 
