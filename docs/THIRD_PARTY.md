@@ -67,7 +67,7 @@ The model files are exported and quantized ONNX assets documented by [parismitag
 - Wake-word, VAD, speaker-verification or STT models beyond the two manually imported Whisper candidates.
 - Automatic LLM-to-TTS integration, streaming speech and barge-in.
 - Room persistence.
-- Any external speech or voice model asset.
+- Any external speech or voice model asset beyond the two approved M3 Round 1 candidates.
 - GPU inference backends (Vulkan/OpenCL); the first target is CPU-only.
 
 Model weights and training-data terms are reviewed separately from source-code licenses. Model artifacts remain optional user-provided files, not redistributed application assets.
