@@ -51,8 +51,6 @@ class SpeechTestActivity : ComponentActivity() {
 
         setContent {
             var textToSpeak by remember { mutableStateOf("") }
-            var hinglishPreview by remember { mutableStateOf("") }
-            var transliterationStatus by remember { mutableStateOf("Select Hinglish and convert Roman text to review the Hindi-script preview.") }
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
@@ -69,11 +67,7 @@ class SpeechTestActivity : ComponentActivity() {
                         )
                         OutlinedTextField(
                             value = textToSpeak,
-                            onValueChange = {
-                                textToSpeak = it
-                                hinglishPreview = ""
-                                transliterationStatus = "Text changed. Convert it again to refresh the preview."
-                            },
+                            onValueChange = { textToSpeak = it },
                             label = { Text("Text to speak") },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 3
@@ -93,55 +87,14 @@ class SpeechTestActivity : ComponentActivity() {
                             LanguageButton("Hindi", SpeechLanguage.HINDI, Modifier.weight(1f))
                             LanguageButton("Hinglish", SpeechLanguage.HINGLISH, Modifier.weight(1f))
                         }
-                        if (selectedLanguage == SpeechLanguage.HINGLISH) {
-                            Button(
-                                enabled = textToSpeak.isNotBlank(),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    val converted = AndroidHinglishTransliterator.transliterate(textToSpeak)
-                                    if (converted == null) {
-                                        hinglishPreview = ""
-                                        transliterationStatus =
-                                            "This phone does not provide the Latin-Devanagari transliterator. " +
-                                            "No automatic conversion was applied; choose Hindi or English manually."
-                                    } else {
-                                        hinglishPreview = converted
-                                        transliterationStatus =
-                                            "Review and edit this Hindi-script preview before speaking. " +
-                                            "Transliteration is approximate, not language translation."
-                                    }
-                                }
-                            ) {
-                                Text("Convert Hinglish to Hindi script")
-                            }
-                            OutlinedTextField(
-                                value = hinglishPreview,
-                                onValueChange = { hinglishPreview = it },
-                                label = { Text("Hindi-script preview (editable)") },
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 2
-                            )
-                            Text(transliterationStatus, style = MaterialTheme.typography.bodySmall)
-                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Button(
-                                enabled = speechReady &&
-                                    (if (selectedLanguage == SpeechLanguage.HINGLISH) {
-                                        hinglishPreview.isNotBlank()
-                                    } else {
-                                        textToSpeak.isNotBlank()
-                                    }),
+                                enabled = speechReady && textToSpeak.isNotBlank(),
                                 modifier = Modifier.weight(1f),
-                                onClick = {
-                                    if (selectedLanguage == SpeechLanguage.HINGLISH) {
-                                        speechOutput?.speak(hinglishPreview, SpeechLanguage.HINDI)
-                                    } else {
-                                        speechOutput?.speak(textToSpeak, selectedLanguage)
-                                    }
-                                }
+                                onClick = { speechOutput?.speak(textToSpeak, selectedLanguage) }
                             ) {
                                 Text("Speak")
                             }
@@ -155,10 +108,10 @@ class SpeechTestActivity : ComponentActivity() {
                         }
                         Text(speechStatus, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            "Auto selects Hindi only when Devanagari characters are present. Hinglish offers " +
-                                "an optional Android ICU Latin-to-Devanagari preview; review and edit it before " +
-                                "speaking with the offline hi-IN voice. If this phone lacks that transliterator, " +
-                                "no conversion is applied. Friday uses only voices Android reports as offline.",
+                            "Auto selects Hindi only when Devanagari characters are present; Roman Hinglish " +
+                                "must be selected manually and uses an en-IN voice. Friday uses only voices " +
+                                "reported by Android as not requiring a network connection. If one is missing, " +
+                                "install it in your phone's text-to-speech settings.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
