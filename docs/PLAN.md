@@ -48,8 +48,8 @@ These are planned integrations, not claims that the components are already imple
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | M1 | Text core loop foundation | Complete — Modules 1–3 merged; PR #6 main CI green (owner-reported) |
-| M2 | Text-to-speech | In progress — first offline TTS manual test round on draft PR |
-| M3 | Speech-to-text | Planned |
+| M2 | Text-to-speech | In progress — PR #7 merged; missing-offline-voice device acceptance remains open |
+| M3 | Speech-to-text | Round 1 implementation ready for review — owner-reported Redmi acceptance passed for English, Hindi, Hinglish and Airplane mode; PR #9 not merged |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
 | M5 | Voice identity, code word and PIN protection | Planned |
 | M6 | Contacts and calls | Planned |
