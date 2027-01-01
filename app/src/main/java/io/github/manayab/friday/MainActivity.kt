@@ -426,10 +426,15 @@ class MainActivity : ComponentActivity() {
                     benchmarkRunning = false
                     elapsedHandler.removeCallbacks(elapsedTicker)
                     benchmarkElapsedMs = SystemClock.elapsedRealtime() - benchmarkStartedAt
-                    benchmarkStatus = if (cancelRequested.get()) {
-                        "Benchmark cancelled. Partial report is available to copy."
-                    } else {
-                        "Benchmark finished. Report saved privately in Friday's app storage."
+                    benchmarkStatus = when {
+                        cancelRequested.get() ->
+                            "Benchmark cancelled. Partial report is available to copy."
+                        report.contains("BENCHMARK FAILED") ->
+                            "BENCHMARK FAILED. Copy the report to see blank-reply token IDs."
+                        report.contains("FAILED RUNS") ->
+                            "Benchmark completed with failed runs. Copy the report for details."
+                        else ->
+                            "Benchmark finished. Report saved privately in Friday's app storage."
                     }
                     benchmarkReport = report
                     endLongOperation()
