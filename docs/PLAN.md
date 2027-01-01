@@ -89,7 +89,7 @@ These are planned integrations, not claims that the components are already imple
 - No model is bundled or downloaded by the app. The owner imports the verified Qwen3.5-0.8B and MiniCPM5-1B Q4_K_M files using Android's system file picker. Friday copies each into private app storage and verifies its SHA-256.
 - Compare both models sequentially with identical CPU thread count, context, greedy sampling, prompt set and output-token cap. Qwen3.5 uses its documented non-thinking default; MiniCPM5 receives its explicit no-think chat prefix.
 - The benchmark button reports model/context load time, TTFT, generation tokens/sec, prompt/output token counts, sampled process PSS, sampled Android thermal status and English/Hindi/Hinglish responses for quality review. A one-off typed prompt/reply control can test either imported model independently.
-- All LLM output is plain text. It is not parsed as tool calls and cannot dispatch ToolRegistry actions. Existing deterministic router and device tools remain separate.
+- All LLM output is plain text. It is not parsed as tool calls and cannot dispatch ToolRegistry actions. Existing deterministic router and device tools remain separate. The router accepts one optional trailing ASCII full stop or Hindi danda while retaining whole-input matching.
 - Android app manifest must not declare `android.permission.INTERNET`. Initial PC Gradle/CMake configuration fetches the pinned llama.cpp source from GitHub; that build-time PC connection is not app runtime network access.
 - No microphone, STT, TTS, wake word, background service, cloud API, model auto-download or model selection decision is included. Actual speed/quality measurements must be run by the owner on the Redmi; CI only verifies compilation and tests.
 

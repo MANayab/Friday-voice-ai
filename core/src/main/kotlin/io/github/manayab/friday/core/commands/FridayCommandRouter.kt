@@ -169,4 +169,8 @@ class FridayCommandRouter {
         .replace(Regex("""[!?;,]"""), " ")
         .replace(Regex("""\s+"""), " ")
         .trim()
+        // Only a final ASCII full stop or Hindi danda is optional; internal punctuation remains invalid.
+        .removeSuffix(".")
+        .removeSuffix("।")
+        .trim()
 }
