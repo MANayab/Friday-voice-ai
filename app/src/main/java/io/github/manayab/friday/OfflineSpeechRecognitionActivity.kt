@@ -253,6 +253,7 @@ class OfflineSpeechRecognitionActivity : ComponentActivity() {
                             captured.add(buffer[index] / 32768.0f)
                         }
                     } else if (count < 0) {
+                        if (!recording.get()) break
                         error("Microphone read failed with code $count.")
                     }
                 }
