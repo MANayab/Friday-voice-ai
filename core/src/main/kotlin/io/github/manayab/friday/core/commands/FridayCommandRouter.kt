@@ -95,7 +95,7 @@ class FridayCommandRouter {
 
         val amount = timerMatch.groupValues[1].toLongOrNull()
             ?: return CommandRouteResult.Unknown
-        val unit = timerMatch.groupValues[2].ifEmpty { timerMatch.groupValues[0] }
+        val unit = timerMatch.groupValues.getOrNull(2).orEmpty().ifEmpty { timerMatch.value }
         val multiplier = when {
             unit.startsWith("s") || unit.contains("सेक") -> 1L
             unit.startsWith("m") || unit.contains("मिन") -> 60L
@@ -126,7 +126,7 @@ class FridayCommandRouter {
                 words.removeAt(0)
                 return true
             }
-            if (words.firstOrNull() in singleWords) {
+            if (words.firstOrNull()?.let { it in singleWords } == true) {
                 words.removeAt(0)
                 return true
             }
@@ -142,7 +142,7 @@ class FridayCommandRouter {
                 words.removeAt(words.lastIndex)
                 return true
             }
-            if (words.lastOrNull() in singleWords) {
+            if (words.lastOrNull()?.let { it in singleWords } == true) {
                 words.removeAt(words.lastIndex)
                 return true
             }
