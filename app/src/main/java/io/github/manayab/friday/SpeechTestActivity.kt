@@ -195,7 +195,7 @@ private class AndroidSpeechOutput(
 
         if (voice == null) {
             onStatus(
-                "No installed offline \${locale.toLanguageTag()} voice was found. " +
+                "No installed offline ${locale.toLanguageTag()} voice was found. " +
                     "Install an offline voice in Android text-to-speech settings.",
                 true
             )
@@ -203,7 +203,7 @@ private class AndroidSpeechOutput(
         }
 
         if (activeEngine.setVoice(voice) == TextToSpeech.ERROR) {
-            onStatus("Android could not select the offline \${locale.toLanguageTag()} voice.", true)
+            onStatus("Android could not select the offline ${locale.toLanguageTag()} voice.", true)
             return
         }
 
@@ -216,7 +216,7 @@ private class AndroidSpeechOutput(
         if (result == TextToSpeech.ERROR) {
             onStatus("Android could not start speech with the selected voice.", true)
         } else {
-            onStatus("Queued \${locale.toLanguageTag()} offline voice: \${voice.name}", true)
+            onStatus("Queued ${locale.toLanguageTag()} offline voice: ${voice.name}", true)
         }
     }
 
