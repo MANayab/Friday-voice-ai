@@ -1,6 +1,6 @@
 # Third-Party Components and Licenses
 
-This file records third-party components currently declared by the repository. It is not a statement that planned voice or model components have already been integrated.
+This file records the third-party components, build tools and optional user-imported model assets used by the current M1 implementation. Planned voice components remain excluded.
 
 ## Application and test dependencies
 
@@ -35,12 +35,12 @@ GitHub Actions are used by the repository's CI workflow. They are build infrastr
 
 | Component | Exact version / source | License | Use / distribution |
 | --- | --- | --- | --- |
-| llama.cpp | Commit \`9965d267ddb48a24f3031691528c0a02b622bd99\` (reported upstream version 1.3.0-dev) | MIT | Fetched by CMake at PC build/configuration time; native CPU inference library |
+| llama.cpp | Commit `9965d267ddb48a24f3031691528c0a02b622bd99` (reported upstream version 1.3.0-dev) | MIT | Fetched by CMake at PC build/configuration time; native CPU inference library |
 | ggml | Bundled at the same llama.cpp commit | MIT | Tensor and CPU backend; no separately versioned dependency |
-| Android NDK | \`27.2.12479018\` | Android SDK/NDK license terms | PC build toolchain; not bundled as app code |
-| CMake | \`3.22.1\` | BSD-3-Clause | PC build tool; not bundled as app code |
-| Qwen3.5-0.8B Q4_K_M GGUF | LM Studio Community conversion of post-trained \`Qwen/Qwen3.5-0.8B\`; 528 MB; SHA-256 \`f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec\` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
-| MiniCPM5-1B Q4_K_M GGUF | Official OpenBMB \`openbmb/MiniCPM5-1B-GGUF\`; 688 MB; SHA-256 \`81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa\` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
+| Android NDK | `27.2.12479018` | Android SDK/NDK license terms | PC build toolchain; not bundled as app code |
+| CMake | `3.22.1` | BSD-3-Clause | PC build tool; not bundled as app code |
+| Qwen3.5-0.8B Q4_K_M GGUF | LM Studio Community conversion of post-trained `Qwen/Qwen3.5-0.8B`; 528 MB; SHA-256 `f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
+| MiniCPM5-1B Q4_K_M GGUF | Official OpenBMB `openbmb/MiniCPM5-1B-GGUF`; 688 MB; SHA-256 `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` | Apache-2.0 | User imports the file; not bundled or downloaded by Friday |
 
 Model files are not stored in Git or included in the APK. The app verifies the exact SHA-256 before accepting an imported file and stores it in app-private storage. The Qwen GGUF is a community conversion; its source model is the post-trained Qwen3.5-0.8B checkpoint, not Qwen3.5-0.8B-Base. The official ggml-org GGUF repository currently lists Q4_0 rather than the required Q4_K_M, so the app's Q4_K_M benchmark uses the LM Studio Community conversion. MiniCPM5 is the final post-trained checkpoint, not the Base or SFT-only checkpoint.
 

@@ -10,8 +10,8 @@ Both candidates are chat/instruct checkpoints, not Base checkpoints, and both us
 
 | Candidate | Exact file | Approx. size | License | SHA-256 |
 | --- | --- | ---: | --- | --- |
-| Qwen3.5-0.8B | \`Qwen3.5-0.8B-Q4_K_M.gguf\` from LM Studio Community's Qwen3.5-0.8B GGUF conversion | 528 MB | Apache-2.0 | \`f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec\` |
-| MiniCPM5-1B | \`MiniCPM5-1B-Q4_K_M.gguf\` from official OpenBMB GGUF files | 688 MB | Apache-2.0 | \`81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa\` |
+| Qwen3.5-0.8B | `Qwen3.5-0.8B-Q4_K_M.gguf` from LM Studio Community's Qwen3.5-0.8B GGUF conversion | 528 MB | Apache-2.0 | `f5b14da98939b60bbe1019a964eba656407e1e0b64f1fe3003ff6d650e93bfec` |
+| MiniCPM5-1B | `MiniCPM5-1B-Q4_K_M.gguf` from official OpenBMB GGUF files | 688 MB | Apache-2.0 | `81b64d05a23b17b34c475f42b3e72fbde62d4b92cc34541f7a8031d0752deafa` |
 
 Sources:
 

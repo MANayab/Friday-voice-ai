@@ -26,7 +26,7 @@ Planned technology choices:
 - Kotlin and Jetpack Compose for the Android app.
 - A platform-independent Kotlin core module for command contracts and routing.
 - Room for local persistence when needed.
-- llama.cpp for a later on-device LLM evaluation.
+- llama.cpp for the implemented M1 Module 3 on-device text inference engine (CPU-only in the first build).
 - sherpa-onnx for planned wake-word, VAD, speaker-verification and STT work.
 - Android TextToSpeech for the initial speech output.
 
@@ -108,13 +108,11 @@ M1 Module 3 remains under owner review until the draft PR CI is green and the ow
 - Compose BOM: 2026.04.01
 - Core unit-test framework: JUnit 4.13.2
 
-## LLM evaluation plan (future work)
+## M1 Module 3 model benchmark
 
-No model is selected or bundled yet. When the app has a suitable text/voice integration point, evaluate:
-- Qwen3.5-0.8B at Q4.
-- One Apache-2.0-compatible model in the approximately 1B parameter class.
+The app now contains a button-driven, CPU-only benchmark harness for two owner-imported Q4_K_M chat models: Qwen3.5-0.8B (LM Studio Community GGUF conversion of the post-trained Qwen checkpoint) and official OpenBMB MiniCPM5-1B. Both files are SHA-256 verified, are not bundled in the APK and are not downloaded by Friday. The exact file sources, licenses, checksums, thinking-mode settings and fixed test procedure are recorded in [docs/LLM_BENCHMARK.md](LLM_BENCHMARK.md).
 
-Run the comparison on the target Redmi Note 14 5G, record model file size, RAM use, time to first token, generation speed, thermal behavior and output quality. Prefer responsiveness and reliable operation over model size or benchmark scores. Confirm the exact model version, quantization and license before downloading or bundling anything. This document records a plan only; no benchmark has been run.
+Run the benchmark on the target Redmi Note 14 5G. Review model load time, TTFT, generation tokens/sec, sampled process PSS, thermal behavior across repeat runs and English/Hindi/Hinglish response quality. No winner is selected until the owner reviews actual phone results. CI only verifies source compilation and unit tests; it is not a device benchmark.
 
 ## APPROVED M7 REQUIREMENTS
 
