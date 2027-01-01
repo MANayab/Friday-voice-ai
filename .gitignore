@@ -1,0 +1,22 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+**/build/
+build/
+local.properties
+
+# Android Studio / IntelliJ user-specific files
+.idea/
+*.iml
+
+# Signing material and local secrets
+*.jks
+*.keystore
+*.pem
+*.p12
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
