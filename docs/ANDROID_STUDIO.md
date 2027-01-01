@@ -32,11 +32,26 @@ Do not clone a second copy if the existing folder is already open and working.
 
 The project is configured for Java 17. Do not change the Gradle wrapper, Android Gradle Plugin, Kotlin version or JDK target just to clear a warning. Report the exact error first.
 
+## Install the pinned NDK and CMake versions
+
+The native inference module pins Android NDK `27.2.12479018` and CMake `3.22.1`.
+
+1. With the project open, choose **Tools → SDK Manager**.
+2. Open the **SDK Tools** tab.
+3. Tick **NDK (Side by side)**. If the SDK Manager shows a version selector or **Show Package Details**, enable it and select **27.2.12479018**.
+4. Tick **CMake** and select **3.22.1** in the version list.
+5. Click **Apply** or **OK**.
+6. Review the component list and click **OK** to install. Accept the Android SDK license prompts.
+7. Wait for installation to finish, then close SDK Manager.
+
+Do not install a newer NDK/CMake version instead of the pinned versions unless the owner approves a version change.
+
 ## Sync the project
 
-1. Choose **File → Sync Project with Gradle Files**.
-2. Wait for the sync to finish.
-3. Confirm the Build output reports **BUILD SUCCESSFUL**.
+1. Ensure the PC has an internet connection for the first CMake configuration. CMake fetches the pinned llama.cpp source from GitHub during PC build configuration.
+2. Choose **File → Sync Project with Gradle Files**.
+3. Wait for Gradle and CMake configuration to finish.
+4. Confirm the Build output reports **BUILD SUCCESSFUL**. The first sync/configuration may take longer while the native source is fetched.
 
 If sync fails, share the complete first error message and the relevant Build output. Do not change dependency or plugin versions as a guess.
 
@@ -49,7 +64,7 @@ If sync fails, share the complete first error message and the relevant Build out
 5. Click **Run** (the green triangle).
 6. Wait for installation and launch.
 
-The current application is only the initial Compose skeleton; it is not yet the finished voice assistant. Screen-off use is limited because many actions need the phone to be unlocked.
+The current app includes typed command tests and an optional local model benchmark. It is not yet the finished voice assistant. Screen-off use is limited because many actions need the phone to be unlocked. Native inference is CPU-only in this module.
 
 ## Update the local project after a PR is merged
 

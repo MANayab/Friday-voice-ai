@@ -26,7 +26,7 @@ Planned technology choices:
 - Kotlin and Jetpack Compose for the Android app.
 - A platform-independent Kotlin core module for command contracts and routing.
 - Room for local persistence when needed.
-- llama.cpp for a later on-device LLM evaluation.
+- llama.cpp for the implemented M1 Module 3 on-device text inference engine (CPU-only in the first build).
 - sherpa-onnx for planned wake-word, VAD, speaker-verification and STT work.
 - Android TextToSpeech for the initial speech output.
 
@@ -47,7 +47,7 @@ These are planned integrations, not claims that the components are already imple
 
 | Milestone | Scope | Status |
 | --- | --- | --- |
-| M1 | Text core loop foundation | In progress — Module 2 command router and device tools under review |
+| M1 | Text core loop foundation | In progress — Module 3 native LLM engine and in-app benchmark under review |
 | M2 | Text-to-speech | Planned |
 | M3 | Speech-to-text | Planned |
 | M4 | Wake word, foreground service and device-specific background behavior | Planned |
@@ -79,9 +79,25 @@ These are planned integrations, not claims that the components are already imple
 - A timer handed to the Clock app is expected to continue independently of Friday's process, subject to the receiving Clock app and device behavior. This must be checked on the target Redmi device.
 - A minimal Compose text input and result line provide a manual test surface. No LLM, microphone, speech recognition, wake word, foreground service or custom countdown service is included.
 - Timer durations are passed as Long seconds and limited to 1 second through 24 hours, matching the documented Clock intent length range.
-- Status: implementation is under review in PR for branch m1/command-router; M1 remains in progress until the owner merges and main CI is verified.
+- Status: PR #5 was merged by the owner; main CI run #16 passed, and the owner reports the Redmi device test is complete.
 
-M1 Module 2 is not complete until the owner reviews and merges its PR and the resulting main CI succeeds. Do not begin the next module without the owner's explicit approval.
+### M1 — Module 3 (current): native text inference and benchmark harness
+
+- Integrate llama.cpp at exact commit `9965d267ddb48a24f3031691528c0a02b622bd99` (MIT), including its ggml CPU backend.
+- Build only `arm64-v8a`; CPU inference first, no GPU backend assumption for the Redmi Dimensity 7025 Ultra.
+- Pin Android NDK `27.2.12479018` and CMake `3.22.1`. The native library uses `-O3 -DNDEBUG` even in the debug APK; the Kotlin/UI build remains debuggable.
+- No model is bundled or downloaded by the app. The owner imports verified Qwen3.5-0.8B or Qwen3.5-2B Q4_K_M files using Android's system file picker. Qwen3.5-2B is the owner-selected default; Qwen3.5-0.8B is the fast alternative. MiniCPM5-1B is retired from the recommended shortlist after 15/15 blank measured replies in the earlier Redmi test; its existing importer/selector remains unchanged in this docs/default-only update. Friday copies an imported file into private app storage and verifies its SHA-256.
+- Benchmark only one selected model at exactly 2 CPU threads, context 1024, greedy sampling, five measured runs after one warm-up, and rotating English/Hindi/Hinglish prompts. Report medians and raw samples for successful replies. No multi-model automatic comparison is performed. The owner selected Qwen3.5-2B as default and Qwen3.5-0.8B as the fast alternative based on Redmi measurements.
+- Build the native CPU backend for ARMv8.2-A dotprod and FP16 using `GGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16`; CI must verify the exact compile flag. This target is supported by the Cortex-A78/A55 core family used in Dimensity 7025 devices, but the owner must still validate the actual handset's runtime behavior.
+- Prompt framing is model-specific. Qwen3.5 uses its non-thinking empty-think assistant prefix. MiniCPM5's OpenBMB tokenizer configuration sets `add_bos_token=false`, so Friday explicitly prepends `<s>` while retaining its no-thinking empty `<think>\\n\\n</think>\\n\\n` suffix. Friday explicitly stops on `<|im_end|>` and also honors llama.cpp's configured EOS/EOT tokens such as `</s>`. Blank replies are FAILED and include sampled token IDs; no zero-speed metric is shown.
+- JNI sends prompt UTF-8 bytes and returns output UTF-8 bytes; Kotlin safely decodes a truncated final code point. Hindi and emoji decoder tests cover this path.
+- Import and benchmark keep the display awake and lock orientation. The benchmark shows progress/elapsed time, supports cancellation and provides a Copy report button.
+- The benchmark button reports model/context load time, TTFT and generation tokens/sec only for successful replies, prompt/output token counts, sampled token IDs, sampled process PSS, sampled Android thermal status and English/Hindi/Hinglish responses for quality review. Blank replies are marked FAILED with token IDs. A one-off typed prompt/reply control can test any imported candidate independently.
+- All LLM output is plain text. It is not parsed as tool calls and cannot dispatch ToolRegistry actions. Existing deterministic router and device tools remain separate. The router accepts one optional trailing ASCII full stop or Hindi danda while retaining whole-input matching.
+- Android app manifest must not declare `android.permission.INTERNET`. Initial PC Gradle/CMake configuration fetches the pinned llama.cpp source from GitHub; that build-time PC connection is not app runtime network access.
+- No microphone, STT, TTS, wake word, background service, cloud API or model auto-download is included. The owner has selected Qwen3.5-2B as the default and Qwen3.5-0.8B as the fast alternative based on Redmi results; CI only verifies compilation and tests.
+
+M1 Module 3 has completed the owner's Redmi model evaluation and default-model decision. PR #6 remains under review until the final CI run for the updated head is green; then it may be marked ready for review. Do not merge the PR or start Module 4 or M2 without explicit owner approval.
 
 ## M1 technical baseline
 
@@ -96,13 +112,11 @@ M1 Module 2 is not complete until the owner reviews and merges its PR and the re
 - Compose BOM: 2026.04.01
 - Core unit-test framework: JUnit 4.13.2
 
-## LLM evaluation plan (future work)
+## M1 Module 3 model benchmark
 
-No model is selected or bundled yet. When the app has a suitable text/voice integration point, evaluate:
-- Qwen3.5-0.8B at Q4.
-- One Apache-2.0-compatible model in the approximately 1B parameter class.
+The app contains a button-driven, CPU-only benchmark harness. The owner-selected default is Qwen3.5-2B Q4_K_M at 2 CPU threads; Qwen3.5-0.8B Q4_K_M remains the fast alternative. MiniCPM5-1B is retired from the recommended shortlist after its earlier 15/15 blank Redmi runs, although its legacy importer/selector remains in this PR. Imported files are SHA-256 verified, are not bundled in the APK and are not downloaded by Friday. Sources, licenses, checksums, model-specific prompt framing, fixed test procedure and owner device results are recorded in [docs/LLM_BENCHMARK.md](LLM_BENCHMARK.md).
 
-Run the comparison on the target Redmi Note 14 5G, record model file size, RAM use, time to first token, generation speed, thermal behavior and output quality. Prefer responsiveness and reliable operation over model size or benchmark scores. Confirm the exact model version, quantization and license before downloading or bundling anything. This document records a plan only; no benchmark has been run.
+On the Redmi Note 14 5G, Qwen3.5-2B completed 5/5 runs with 1,187.70 ms median TTFT, 6.69 tokens/sec and 2,651.40 MB sampled peak process PSS (2,557.28 MB sampled increase). English/Hindi/Hinglish samples were coherent but truncated by the 64-token cap; this is not a comprehensive quality evaluation. The 0.8B alternative measured 488 ms TTFT and 15.2 tokens/sec, with poor Hindi quality reported by the owner. Memory pressure and end-to-end spoken latency remain risks. CI only verifies source compilation and unit tests; it is not a device benchmark.
 
 ## APPROVED M7 REQUIREMENTS
 

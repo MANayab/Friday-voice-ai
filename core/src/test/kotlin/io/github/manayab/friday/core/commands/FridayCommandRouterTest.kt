@@ -143,4 +143,41 @@ class FridayCommandRouterTest {
     @Test fun unapprovedExtraWordAtTheEndDoesNotRun() {
         assertEquals(CommandRouteResult.Unknown, router.route("turn on torch now"))
     }
+
+    @Test fun englishFlashlightAcceptsTrailingFullStop() {
+        assertEquals(
+            CommandRouteResult.Routed(ToolCall("flashlight_on")),
+            router.route("turn on torch.")
+        )
+    }
+
+    @Test fun hindiFlashlightAcceptsTrailingDanda() {
+        assertEquals(
+            CommandRouteResult.Routed(ToolCall("flashlight_on")),
+            router.route("टॉर्च जलाओ।")
+        )
+    }
+
+    @Test fun englishTimerAcceptsTrailingFullStop() {
+        assertEquals(
+            CommandRouteResult.Routed(ToolCall("timer_start", mapOf("duration_seconds" to 300L))),
+            router.route("timer for 5 minutes.")
+        )
+    }
+
+    @Test fun hindiTimerAcceptsTrailingDanda() {
+        assertEquals(
+            CommandRouteResult.Routed(ToolCall("timer_start", mapOf("duration_seconds" to 120L))),
+            router.route("२ मिनट का टाइमर लगाओ।")
+        )
+    }
+
+    @Test fun internalFullStopIsNotIgnored() {
+        assertEquals(CommandRouteResult.Unknown, router.route("turn.on torch"))
+    }
+
+    @Test fun repeatedTrailingPunctuationDoesNotRun() {
+        assertEquals(CommandRouteResult.Unknown, router.route("turn on torch.."))
+        assertEquals(CommandRouteResult.Unknown, router.route("turn on torch।."))
+    }
 }

@@ -169,4 +169,12 @@ class FridayCommandRouter {
         .replace(Regex("""[!?;,]"""), " ")
         .replace(Regex("""\s+"""), " ")
         .trim()
+        // Exactly one final ASCII full stop or Hindi danda is optional.
+        .let { normalized ->
+            if (normalized.endsWith(".") || normalized.endsWith("।")) {
+                normalized.dropLast(1).trim()
+            } else {
+                normalized
+            }
+        }
 }
